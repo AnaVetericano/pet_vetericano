@@ -14,6 +14,7 @@ import com.example.petvetericano.offline.CatalogosCacheManager
 import com.example.petvetericano.offline.NetworkUtils
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import java.math.BigDecimal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -267,21 +268,29 @@ class MaletinManager(context: Context) {
      * Descuenta una cantidad de existencias de un medicamento en la memoria local.
      * @return true si se pudo descontar, false si no hay suficiente stock disponible.
      */
-    @Synchronized
     fun descontarStock(id: String, cantidad: Double): Boolean {
-        if (cantidad <= 0.0) return false
+        if (!cantidad.isFinite() || cantidad <= 0.0) return false
+        return descontarStockEnLote(mapOf(id to cantidad.toBigDecimal())) == null
+    }
+
+    /**
+     * Valida y guarda todos los descuentos juntos. Devuelve el ID que no pudo descontarse,
+     * o null si se aplicó el lote completo.
+     */
+    @Synchronized
+    fun descontarStockEnLote(cantidades: Map<String, BigDecimal>): String? {
+        if (cantidades.isEmpty()) return null
         val lista = getMedicamentos().toMutableList()
-        val index = lista.indexOfFirst { it.id == id }
-        if (index != -1) {
-            val med = lista[index]
-            if (med.cantidadDisponible >= cantidad) {
-                val nuevaCantidad = (med.cantidadDisponible - cantidad).coerceAtLeast(0.0)
-                lista[index] = med.copy(cantidadDisponible = nuevaCantidad)
-                guardarMedicamentos(lista)
-                return true
-            }
+        val indices = lista.indices.associateBy { lista[it].id }
+        for ((id, cantidad) in cantidades) {
+            val indice = indices[id] ?: return id
+            val medicamento = lista[indice]
+            val disponible = medicamento.cantidadDisponible.toBigDecimal()
+            if (cantidad.signum() <= 0 || cantidad > disponible) return id
+            lista[indice] = medicamento.copy(cantidadDisponible = (disponible - cantidad).toDouble())
         }
-        return false
+        guardarMedicamentos(lista)
+        return null
     }
 
     /**

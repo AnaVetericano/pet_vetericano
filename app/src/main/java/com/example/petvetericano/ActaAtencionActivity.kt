@@ -60,6 +60,7 @@ import com.example.petvetericano.databinding.ItemAnimalFormularioBinding
 import com.example.petvetericano.databinding.ItemExamenAgregadoBinding
 
 import com.example.petvetericano.databinding.ItemMedicamentoAplicadoActaBinding
+import com.example.petvetericano.databinding.ItemSuministroMedicamentoBinding
 
 import com.example.petvetericano.models.AnimalCardState
 
@@ -116,6 +117,7 @@ import java.text.SimpleDateFormat
 
 import java.util.Date
 
+import androidx.core.view.doOnLayout
 import java.util.Locale
 
 import android.content.Intent
@@ -2223,7 +2225,7 @@ class ActaAtencionActivity : AppCompatActivity() {
 
     private fun setupLugarAtencion() {
 
-        val dirPrevia = intent.getStringExtra("DIRECCION_ACTUAL")
+        val dirPrevia = direccionReportadaEnPeticion()
 
         if (!dirPrevia.isNullOrBlank()) {
 
@@ -2239,6 +2241,8 @@ class ActaAtencionActivity : AppCompatActivity() {
 
 
 
+        precargarDireccionDomicilio()
+
         binding.btnCapturarUbicacion.setOnClickListener {
 
             verificarPermisosUbicacion()
@@ -2248,6 +2252,25 @@ class ActaAtencionActivity : AppCompatActivity() {
     }
 
 
+
+    private fun direccionReportadaEnPeticion(): String? =
+        intent.getStringExtra("DIRECCION_ACTUAL")?.trim()?.takeIf { it.isNotEmpty() }
+
+    private fun precargarDireccionDomicilio() {
+        if (!binding.etPropietarioDireccion.text.isNullOrBlank()) return
+
+        val direccion = binding.etLugarAtencion.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+            ?: direccionReportadaEnPeticion()
+            ?: return
+        actualizarDireccionDomicilio(direccion)
+    }
+
+    private fun actualizarDireccionDomicilio(direccion: String) {
+        if (binding.etPropietarioDireccion.text?.toString() != direccion) {
+            binding.etPropietarioDireccion.setText(direccion)
+        }
+        binding.tilPropietarioDireccion.error = null
+    }
 
     private fun verificarPermisosUbicacion() {
 
@@ -2366,6 +2389,8 @@ class ActaAtencionActivity : AppCompatActivity() {
             runOnUiThread {
 
                 binding.etLugarAtencion.setText(dir)
+
+                actualizarDireccionDomicilio(dir)
 
                 binding.tvLugarAtencionInfo.text = dir
 
@@ -4146,13 +4171,7 @@ class ActaAtencionActivity : AppCompatActivity() {
 
             binding.etPropietarioTelefono.setText("3000000000")
 
-            val lugar = binding.etLugarAtencion.text.toString().trim()
-
-            if (lugar.isNotEmpty() && binding.etPropietarioDireccion.text.isNullOrEmpty()) {
-
-                binding.etPropietarioDireccion.setText(lugar)
-
-            }
+            precargarDireccionDomicilio()
 
             binding.autoCompleteQuienReporta.setText("Comunidad", false)
 
@@ -4386,6 +4405,97 @@ class ActaAtencionActivity : AppCompatActivity() {
 
 
 
+
+        val listaPacientes = mutableListOf("Todos los pacientes")
+        animalBindingsList.forEachIndexed { index, pacienteBinding ->
+            val nombre = pacienteBinding.etPacienteNombreCard.text.toString().trim()
+            listaPacientes.add(nombre.ifEmpty { "Paciente ${index + 1}" })
+        }
+
+        val filas = linkedMapOf<ItemSuministroMedicamentoBinding, () -> MedicamentoAplicadoActa?>()
+        fun agregarFila(): ItemSuministroMedicamentoBinding {
+            val fila = ItemSuministroMedicamentoBinding.inflate(
+                layoutInflater, sheetBinding.containerMedicamentos, false
+            )
+            fila.encabezadoMedicamentoAdicional.visibility =
+                if (filas.isEmpty()) View.GONE else View.VISIBLE
+            fila.btnQuitarMedicamento.setOnClickListener {
+                filas.remove(fila)
+                sheetBinding.containerMedicamentos.removeView(fila.root)
+            }
+            filas[fila] = configurarFilaSuministro(fila, medicamentosDisponibles, listaPacientes)
+            sheetBinding.containerMedicamentos.addView(fila.root)
+            return fila
+        }
+
+        agregarFila()
+        sheetBinding.btnAgregarMedicamento.setOnClickListener {
+            val fila = agregarFila()
+            fila.root.doOnLayout {
+                val selector = fila.tilSelectorMedicamento
+                selector.requestRectangleOnScreen(android.graphics.Rect(0, 0, selector.width, selector.height))
+            }
+        }
+        sheetBinding.btnCerrarBottomSheet.setOnClickListener { bottomSheet.dismiss() }
+
+        sheetBinding.btnConfirmarAplicar.setOnClickListener {
+            val aplicaciones = mutableListOf<MedicamentoAplicadoActa>()
+            for (leerFila in filas.values) {
+                aplicaciones.add(leerFila() ?: return@setOnClickListener)
+            }
+
+            val totales = aplicaciones.groupBy { it.idMedicamento }.mapValues { (_, items) ->
+                items.fold(java.math.BigDecimal.ZERO) { total, item -> total + item.cantidad.toBigDecimal() }
+            }
+            val idSinStock = maletinManager.descontarStockEnLote(totales)
+            if (idSinStock != null) {
+                val indice = aplicaciones.indexOfFirst { it.idMedicamento == idSinStock }
+                val fila = filas.keys.elementAt(indice)
+                val disponible = maletinManager.getMedicamentos()
+                    .firstOrNull { it.id == idSinStock }?.cantidadDisponible ?: 0.0
+                mostrarErrorSuministro(
+                    fila.tilDosisCantidad,
+                    "La cantidad total de ${aplicaciones[indice].nombre} supera el stock disponible (${formatearCantidadSuministro(disponible)})"
+                )
+                return@setOnClickListener
+            }
+
+            it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            medicamentosAplicadosList.addAll(aplicaciones)
+            if (sheetBinding.swSincronizarTratamientoTexto.isChecked) {
+                val texto = aplicaciones.joinToString("\n") { item ->
+                    val dosis = formatearCantidadSuministro(item.cantidad)
+                    "Suministro de ${item.nombre} ($dosis ${item.unidadMedida}, vía ${item.viaAdministracion}) a ${item.pacienteDestino}."
+                }
+                val tratamiento = binding.etTratamiento
+                tratamiento.setText(listOf(tratamiento.text.toString().trimEnd(), texto)
+                    .filter { it.isNotBlank() }.joinToString("\n"))
+            }
+            actualizarVistaMedicamentosAplicados()
+            programarGuardado()
+            bottomSheet.dismiss()
+            Toast.makeText(this, "Suministro registrado y descontado del maletín", Toast.LENGTH_SHORT).show()
+        }
+        bottomSheet.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        bottomSheet.show()
+    }
+
+    private fun mostrarErrorSuministro(campo: com.google.android.material.textfield.TextInputLayout, mensaje: String) {
+        campo.error = mensaje
+        campo.doOnLayout {
+            campo.requestRectangleOnScreen(android.graphics.Rect(0, 0, campo.width, campo.height))
+        }
+    }
+
+    private fun formatearCantidadSuministro(cantidad: Double): String =
+        cantidad.toBigDecimal().stripTrailingZeros().toPlainString()
+
+    private fun configurarFilaSuministro(
+        fila: ItemSuministroMedicamentoBinding,
+        medicamentosDisponibles: List<MedicamentoMaletin>,
+        listaPacientes: List<String>
+    ): () -> MedicamentoAplicadoActa? {
+
         var medicamentoSeleccionado: MedicamentoMaletin? = null
         var unidadMedidaActual = "ml"
         var esObjetoActual = false
@@ -4394,48 +4504,49 @@ class ActaAtencionActivity : AppCompatActivity() {
 
         fun actualizarEstiloModos(decimalActivo: Boolean) {
             modoDecimalActivo = decimalActivo
+            fila.btnModoDecimal.isEnabled = !esObjetoActual
             val colorPrimary = ContextCompat.getColor(this, R.color.primary)
             val colorWhite = ContextCompat.getColor(this, R.color.white)
             val colorMuted = ContextCompat.getColor(this, R.color.text_secondary)
             val strokeNeutral = ContextCompat.getColor(this, R.color.chip_stroke_neutral)
 
             if (decimalActivo) {
-                sheetBinding.btnModoDecimal.setBackgroundColor(colorPrimary)
-                sheetBinding.btnModoDecimal.setTextColor(colorWhite)
-                sheetBinding.btnModoDecimal.strokeColor = ColorStateList.valueOf(colorPrimary)
-                sheetBinding.btnModoDecimal.elevation = 3f * resources.displayMetrics.density
+                fila.btnModoDecimal.setBackgroundColor(colorPrimary)
+                fila.btnModoDecimal.setTextColor(colorWhite)
+                fila.btnModoDecimal.strokeColor = ColorStateList.valueOf(colorPrimary)
+                fila.btnModoDecimal.elevation = 3f * resources.displayMetrics.density
 
-                sheetBinding.btnModoEntero.setBackgroundColor(Color.TRANSPARENT)
-                sheetBinding.btnModoEntero.setTextColor(colorMuted)
-                sheetBinding.btnModoEntero.strokeColor = ColorStateList.valueOf(strokeNeutral)
-                sheetBinding.btnModoEntero.elevation = 0f
+                fila.btnModoEntero.setBackgroundColor(Color.TRANSPARENT)
+                fila.btnModoEntero.setTextColor(colorMuted)
+                fila.btnModoEntero.strokeColor = ColorStateList.valueOf(strokeNeutral)
+                fila.btnModoEntero.elevation = 0f
 
-                sheetBinding.scrollChipsDecimales.visibility = View.VISIBLE
-                sheetBinding.scrollChipsEnteros.visibility = View.GONE
-                sheetBinding.tvTituloDosisCantidad.text = "Dosis decimal fraccionada (0.1 a 0.6) a descontar"
-                sheetBinding.etDosisCantidad.inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+                fila.scrollChipsDecimales.visibility = View.VISIBLE
+                fila.scrollChipsEnteros.visibility = View.GONE
+                fila.tvTituloDosisCantidad.text = "Dosis decimal fraccionada (0.1 a 0.6) a descontar"
+                fila.etDosisCantidad.inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
             } else {
-                sheetBinding.btnModoEntero.setBackgroundColor(colorPrimary)
-                sheetBinding.btnModoEntero.setTextColor(colorWhite)
-                sheetBinding.btnModoEntero.strokeColor = ColorStateList.valueOf(colorPrimary)
-                sheetBinding.btnModoEntero.elevation = 3f * resources.displayMetrics.density
+                fila.btnModoEntero.setBackgroundColor(colorPrimary)
+                fila.btnModoEntero.setTextColor(colorWhite)
+                fila.btnModoEntero.strokeColor = ColorStateList.valueOf(colorPrimary)
+                fila.btnModoEntero.elevation = 3f * resources.displayMetrics.density
 
-                sheetBinding.btnModoDecimal.setBackgroundColor(Color.TRANSPARENT)
-                sheetBinding.btnModoDecimal.setTextColor(colorMuted)
-                sheetBinding.btnModoDecimal.strokeColor = ColorStateList.valueOf(strokeNeutral)
-                sheetBinding.btnModoDecimal.elevation = 0f
+                fila.btnModoDecimal.setBackgroundColor(Color.TRANSPARENT)
+                fila.btnModoDecimal.setTextColor(colorMuted)
+                fila.btnModoDecimal.strokeColor = ColorStateList.valueOf(strokeNeutral)
+                fila.btnModoDecimal.elevation = 0f
 
-                sheetBinding.scrollChipsDecimales.visibility = View.GONE
-                sheetBinding.scrollChipsEnteros.visibility = View.VISIBLE
-                sheetBinding.tvTituloDosisCantidad.text = if (esObjetoActual) "Unidades (uds) a descontar del kit" else "Dosis entera a descontar del kit"
-                sheetBinding.etDosisCantidad.inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                fila.scrollChipsDecimales.visibility = View.GONE
+                fila.scrollChipsEnteros.visibility = View.VISIBLE
+                fila.tvTituloDosisCantidad.text = if (esObjetoActual) "Unidades (uds) a descontar del kit" else "Dosis entera a descontar del kit"
+                fila.etDosisCantidad.inputType = android.text.InputType.TYPE_CLASS_NUMBER
             }
         }
 
         // 1. Vías de administración oficiales (alineadas con los cambios de la web CBA)
         val vias = MedicamentoMaletin.VIAS_ADMINISTRACION_OFICIALES
         val viaAdapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, vias)
-        sheetBinding.autoCompleteVia.setAdapter(viaAdapter)
+        fila.autoCompleteVia.setAdapter(viaAdapter)
 
         // Función para adaptar dinámicamente el selector de unidades (ml para líquidos, uds para objetos, mg para comprimidos)
         fun adaptarSelectorUnidades(via: String) {
@@ -4449,37 +4560,37 @@ class ActaAtencionActivity : AppCompatActivity() {
                 else -> "mg"
             }
 
-            sheetBinding.tilDosisCantidad.suffixText = unidadMedidaActual
+            fila.tilDosisCantidad.suffixText = unidadMedidaActual
 
             if (med != null) {
                 val stockStr = if (med.cantidadDisponible % 1.0 == 0.0) med.cantidadDisponible.toInt().toString() else String.format(Locale.US, "%.1f", med.cantidadDisponible)
-                sheetBinding.tvInfoStockDisponible.text = "✓ Stock disponible: $stockStr $unidadMedidaActual • Lote: ${med.lote}"
-                sheetBinding.tvInfoPresentacionVia.text = "Presentación: ${med.presentacion} • Vía: $via"
+                fila.tvInfoStockDisponible.text = "✓ Stock disponible: $stockStr $unidadMedidaActual • Lote: ${med.lote}"
+                fila.tvInfoPresentacionVia.text = "Presentación: ${med.presentacion} • Vía: $via"
             }
 
             // Adaptar etiquetas de los chips de dosis rápida enteros
             val sufijoSingular = if (esObjetoActual) "ud" else unidadMedidaActual
-            sheetBinding.chipDosis05.text = "1 $sufijoSingular"
-            sheetBinding.chipDosis10.text = "2 $unidadMedidaActual"
-            sheetBinding.chipDosis15.text = "3 $unidadMedidaActual"
-            sheetBinding.chipDosis20.text = "5 $unidadMedidaActual"
-            sheetBinding.chipDosis50.text = "Máx disp."
+            fila.chipDosis05.text = "1 $sufijoSingular"
+            fila.chipDosis10.text = "2 $unidadMedidaActual"
+            fila.chipDosis15.text = "3 $unidadMedidaActual"
+            fila.chipDosis20.text = "5 $unidadMedidaActual"
+            fila.chipDosis50.text = "Máx disp."
 
             // Adaptar etiquetas de los chips decimales (rango 0.1 a 0.6)
-            sheetBinding.chipDosisDec01.text = "0.1 $sufijoSingular"
-            sheetBinding.chipDosisDec02.text = "0.2 $unidadMedidaActual"
-            sheetBinding.chipDosisDec03.text = "0.3 $unidadMedidaActual"
-            sheetBinding.chipDosisDec04.text = "0.4 $unidadMedidaActual"
-            sheetBinding.chipDosisDec05.text = "0.5 $unidadMedidaActual"
-            sheetBinding.chipDosisDec06.text = "0.6 $unidadMedidaActual"
+            fila.chipDosisDec01.text = "0.1 $sufijoSingular"
+            fila.chipDosisDec02.text = "0.2 $unidadMedidaActual"
+            fila.chipDosisDec03.text = "0.3 $unidadMedidaActual"
+            fila.chipDosisDec04.text = "0.4 $unidadMedidaActual"
+            fila.chipDosisDec05.text = "0.5 $unidadMedidaActual"
+            fila.chipDosisDec06.text = "0.6 $unidadMedidaActual"
 
             if (esObjetoActual) {
                 actualizarEstiloModos(false)
             } else if (esLiquidoActual) {
                 actualizarEstiloModos(true)
-                val curVal = sheetBinding.etDosisCantidad.text.toString().trim()
+                val curVal = fila.etDosisCantidad.text.toString().trim()
                 if (curVal.isEmpty() || curVal == "1") {
-                    sheetBinding.etDosisCantidad.setText("0.5")
+                    fila.etDosisCantidad.setText("0.5")
                 }
             } else {
                 actualizarEstiloModos(modoDecimalActivo)
@@ -4500,17 +4611,18 @@ class ActaAtencionActivity : AppCompatActivity() {
 
         val medAdapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, medNombres)
 
-        sheetBinding.autoCompleteMedicamento.setAdapter(medAdapter)
+        fila.autoCompleteMedicamento.setAdapter(medAdapter)
 
 
 
-        sheetBinding.autoCompleteMedicamento.setOnItemClickListener { _, _, position, _ ->
+        fila.autoCompleteMedicamento.setOnItemClickListener { _, _, position, _ ->
 
             val med = medicamentosDisponibles[position]
 
             medicamentoSeleccionado = med
+            fila.tilSelectorMedicamento.error = null
 
-            sheetBinding.cardInfoMedicamento.visibility = View.VISIBLE
+            fila.cardInfoMedicamento.visibility = View.VISIBLE
 
 
 
@@ -4532,7 +4644,7 @@ class ActaAtencionActivity : AppCompatActivity() {
 
             // Reflejar la vía en el select
 
-            sheetBinding.autoCompleteVia.setText(viaSugerida, false)
+            fila.autoCompleteVia.setText(viaSugerida, false)
 
 
 
@@ -4546,15 +4658,15 @@ class ActaAtencionActivity : AppCompatActivity() {
 
         // Al cambiar manualmente la vía de administración en el select, adaptar las unidades en tiempo real
 
-        sheetBinding.autoCompleteVia.setOnItemClickListener { _, _, position, _ ->
+        fila.autoCompleteVia.setOnItemClickListener { _, _, position, _ ->
 
-            val viaElegida = vias.getOrNull(position) ?: sheetBinding.autoCompleteVia.text.toString().trim()
+            val viaElegida = vias.getOrNull(position) ?: fila.autoCompleteVia.text.toString().trim()
 
             adaptarSelectorUnidades(viaElegida)
 
         }
 
-        sheetBinding.autoCompleteVia.addTextChangedListener(object : android.text.TextWatcher {
+        fila.autoCompleteVia.addTextChangedListener(object : android.text.TextWatcher {
 
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
 
@@ -4578,7 +4690,7 @@ class ActaAtencionActivity : AppCompatActivity() {
 
         // Inicializar vía por defecto
 
-        sheetBinding.autoCompleteVia.setText(vias[0], false)
+        fila.autoCompleteVia.setText(vias[0], false)
 
         adaptarSelectorUnidades(vias[0])
 
@@ -4586,215 +4698,164 @@ class ActaAtencionActivity : AppCompatActivity() {
 
         // 3. Pacientes disponibles en el formulario
 
-        val listaPacientes = mutableListOf("Todos los pacientes")
-
-        animalBindingsList.forEachIndexed { index, b ->
-
-            val nombre = b.etPacienteNombreCard.text.toString().trim()
-
-            if (nombre.isNotEmpty()) {
-
-                listaPacientes.add(nombre)
-
-            } else {
-
-                listaPacientes.add("Paciente ${index + 1}")
-
-            }
-
-        }
-
         val pacienteAdapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, listaPacientes)
 
-        sheetBinding.autoCompletePaciente.setAdapter(pacienteAdapter)
+        fila.autoCompletePaciente.setAdapter(pacienteAdapter)
 
-        sheetBinding.autoCompletePaciente.setText(listaPacientes.first(), false)
+        fila.autoCompletePaciente.setText(listaPacientes.first(), false)
 
 
 
         // 4. Stepper, selector de modo y chips de dosis M3 (Decimales y Enteros)
-        sheetBinding.btnModoDecimal.setOnClickListener {
+        fila.btnModoDecimal.setOnClickListener {
             it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
             actualizarEstiloModos(true)
-            val actual = sheetBinding.etDosisCantidad.text.toString().trim().replace(',', '.').toDoubleOrNull()
+            val actual = fila.etDosisCantidad.text.toString().trim().replace(',', '.').toDoubleOrNull()
             if (actual == null || actual >= 1.0) {
-                sheetBinding.etDosisCantidad.setText("0.5")
+                fila.etDosisCantidad.setText("0.5")
             }
         }
 
-        sheetBinding.btnModoEntero.setOnClickListener {
+        fila.btnModoEntero.setOnClickListener {
             it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
             actualizarEstiloModos(false)
-            val actual = sheetBinding.etDosisCantidad.text.toString().trim().replace(',', '.').toDoubleOrNull()
+            val actual = fila.etDosisCantidad.text.toString().trim().replace(',', '.').toDoubleOrNull()
             if (actual == null || actual < 1.0) {
-                sheetBinding.etDosisCantidad.setText("1")
+                fila.etDosisCantidad.setText("1")
             } else {
-                sheetBinding.etDosisCantidad.setText(actual.toInt().toString())
+                fila.etDosisCantidad.setText(actual.toInt().toString())
             }
         }
 
-        sheetBinding.btnDosisMenos.setOnClickListener {
+        fila.btnDosisMenos.setOnClickListener {
             it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
             if (modoDecimalActivo) {
-                val actual = sheetBinding.etDosisCantidad.text.toString().trim().replace(',', '.').toDoubleOrNull() ?: 0.1
+                val actual = fila.etDosisCantidad.text.toString().trim().replace(',', '.').toDoubleOrNull() ?: 0.1
                 val nuevo = Math.round((actual - 0.1) * 10.0) / 10.0
                 val clamped = maxOf(0.1, nuevo)
-                sheetBinding.etDosisCantidad.setText(String.format(Locale.US, "%.1f", clamped))
+                fila.etDosisCantidad.setText(String.format(Locale.US, "%.1f", clamped))
             } else {
-                val actual = sheetBinding.etDosisCantidad.text.toString().trim().toIntOrNull() ?: 1
+                val actual = fila.etDosisCantidad.text.toString().trim().toIntOrNull() ?: 1
                 val nuevo = maxOf(1, actual - 1)
-                sheetBinding.etDosisCantidad.setText(nuevo.toString())
+                fila.etDosisCantidad.setText(nuevo.toString())
             }
         }
 
-        sheetBinding.btnDosisMas.setOnClickListener {
+        fila.btnDosisMas.setOnClickListener {
             it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
             val maxStock = medicamentoSeleccionado?.cantidadDisponible ?: 999.0
             if (modoDecimalActivo) {
-                val actual = sheetBinding.etDosisCantidad.text.toString().trim().replace(',', '.').toDoubleOrNull() ?: 0.1
+                val actual = fila.etDosisCantidad.text.toString().trim().replace(',', '.').toDoubleOrNull() ?: 0.1
                 val nuevo = Math.round((actual + 0.1) * 10.0) / 10.0
                 val clamped = minOf(maxStock, nuevo)
-                sheetBinding.etDosisCantidad.setText(String.format(Locale.US, "%.1f", clamped))
+                fila.etDosisCantidad.setText(String.format(Locale.US, "%.1f", clamped))
             } else {
-                val actual = sheetBinding.etDosisCantidad.text.toString().trim().toIntOrNull() ?: 1
+                val actual = fila.etDosisCantidad.text.toString().trim().toIntOrNull() ?: 1
                 val nuevo = minOf(maxStock.toInt(), actual + 1)
-                sheetBinding.etDosisCantidad.setText(nuevo.toString())
+                fila.etDosisCantidad.setText(nuevo.toString())
             }
         }
 
         // Chips de rango decimal (0.1 a 0.6)
-        sheetBinding.chipDosisDec01.setOnClickListener {
+        fila.chipDosisDec01.setOnClickListener {
             it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-            sheetBinding.etDosisCantidad.setText("0.1")
+            fila.etDosisCantidad.setText("0.1")
         }
-        sheetBinding.chipDosisDec02.setOnClickListener {
+        fila.chipDosisDec02.setOnClickListener {
             it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-            sheetBinding.etDosisCantidad.setText("0.2")
+            fila.etDosisCantidad.setText("0.2")
         }
-        sheetBinding.chipDosisDec03.setOnClickListener {
+        fila.chipDosisDec03.setOnClickListener {
             it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-            sheetBinding.etDosisCantidad.setText("0.3")
+            fila.etDosisCantidad.setText("0.3")
         }
-        sheetBinding.chipDosisDec04.setOnClickListener {
+        fila.chipDosisDec04.setOnClickListener {
             it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-            sheetBinding.etDosisCantidad.setText("0.4")
+            fila.etDosisCantidad.setText("0.4")
         }
-        sheetBinding.chipDosisDec05.setOnClickListener {
+        fila.chipDosisDec05.setOnClickListener {
             it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-            sheetBinding.etDosisCantidad.setText("0.5")
+            fila.etDosisCantidad.setText("0.5")
         }
-        sheetBinding.chipDosisDec06.setOnClickListener {
+        fila.chipDosisDec06.setOnClickListener {
             it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-            sheetBinding.etDosisCantidad.setText("0.6")
+            fila.etDosisCantidad.setText("0.6")
         }
 
         // Chips enteros (1, 2, 3, 5, Máx)
-        sheetBinding.chipDosis05.setOnClickListener {
+        fila.chipDosis05.setOnClickListener {
             it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-            sheetBinding.etDosisCantidad.setText("1")
+            fila.etDosisCantidad.setText("1")
         }
 
-        sheetBinding.chipDosis10.setOnClickListener {
+        fila.chipDosis10.setOnClickListener {
             it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-            sheetBinding.etDosisCantidad.setText("2")
+            fila.etDosisCantidad.setText("2")
         }
 
-        sheetBinding.chipDosis15.setOnClickListener {
+        fila.chipDosis15.setOnClickListener {
             it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-            sheetBinding.etDosisCantidad.setText("3")
+            fila.etDosisCantidad.setText("3")
         }
 
-        sheetBinding.chipDosis20.setOnClickListener {
+        fila.chipDosis20.setOnClickListener {
             it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-            sheetBinding.etDosisCantidad.setText("5")
+            fila.etDosisCantidad.setText("5")
         }
 
-        sheetBinding.chipDosis50.setOnClickListener {
+        fila.chipDosis50.setOnClickListener {
             it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
             val maxStock = medicamentoSeleccionado?.cantidadDisponible ?: 1.0
             if (modoDecimalActivo) {
-                sheetBinding.etDosisCantidad.setText(String.format(Locale.US, "%.1f", maxStock))
+                fila.etDosisCantidad.setText(String.format(Locale.US, "%.1f", maxStock))
             } else {
-                sheetBinding.etDosisCantidad.setText(maxStock.toInt().coerceAtLeast(1).toString())
+                fila.etDosisCantidad.setText(maxStock.toInt().coerceAtLeast(1).toString())
             }
         }
 
-        sheetBinding.btnCerrarBottomSheet.setOnClickListener {
-            bottomSheet.dismiss()
-        }
 
-        // 5. Confirmar aplicación y descontar stock
-        sheetBinding.btnConfirmarAplicar.setOnClickListener {
+        return leerFila@{
+            fila.tilSelectorMedicamento.error = null
+            fila.tilDosisCantidad.error = null
+            fila.tilViaAdministracion.error = null
+            fila.tilSelectorPaciente.error = null
+
             val med = medicamentoSeleccionado
-            if (med == null) {
-                sheetBinding.tilSelectorMedicamento.error = "Selecciona un medicamento del maletín"
-                return@setOnClickListener
+            if (med == null || fila.autoCompleteMedicamento.text.isNullOrBlank()) {
+                mostrarErrorSuministro(fila.tilSelectorMedicamento, "Selecciona un medicamento del maletín")
+                return@leerFila null
             }
-            sheetBinding.tilSelectorMedicamento.error = null
-
-            val dosis = sheetBinding.etDosisCantidad.text.toString().trim().replace(',', '.').toDoubleOrNull()
-            if (dosis == null || dosis <= 0.0) {
-                sheetBinding.tilDosisCantidad.error = "Ingresa una cantidad válida (mínimo 0.1)"
-                return@setOnClickListener
+            val dosis = fila.etDosisCantidad.text.toString().trim().replace(',', '.').toDoubleOrNull()
+            if (dosis == null || !dosis.isFinite() || dosis <= 0.0 ||
+                ((!modoDecimalActivo || esObjetoActual) && dosis % 1.0 != 0.0)
+            ) {
+                val mensaje = if (modoDecimalActivo && !esObjetoActual) "Ingresa una dosis mayor que cero"
+                    else "Ingresa una cantidad entera mayor que cero"
+                mostrarErrorSuministro(fila.tilDosisCantidad, mensaje)
+                return@leerFila null
             }
-            if (dosis > med.cantidadDisponible) {
-                val stockStr = if (med.cantidadDisponible % 1.0 == 0.0) med.cantidadDisponible.toInt().toString() else String.format(Locale.US, "%.1f", med.cantidadDisponible)
-                sheetBinding.tilDosisCantidad.error = "Supera el stock disponible ($stockStr $unidadMedidaActual)"
-                return@setOnClickListener
+            val via = fila.autoCompleteVia.text.toString().trim()
+            if (via.isEmpty()) {
+                mostrarErrorSuministro(fila.tilViaAdministracion, "Selecciona una vía de administración")
+                return@leerFila null
             }
-            sheetBinding.tilDosisCantidad.error = null
-
-            val via = sheetBinding.autoCompleteVia.text.toString().trim().ifEmpty { "Subcutánea (SC)" }
-            val paciente = sheetBinding.autoCompletePaciente.text.toString().trim().ifEmpty { "Paciente" }
-
-            val exito = maletinManager.descontarStock(med.id, dosis)
-            if (!exito) {
-                Toast.makeText(this, "No se pudo descontar del maletín (stock insuficiente)", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+            val paciente = fila.autoCompletePaciente.text.toString().trim()
+            if (paciente !in listaPacientes) {
+                mostrarErrorSuministro(fila.tilSelectorPaciente, "Selecciona un paciente")
+                return@leerFila null
             }
 
-            it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-
-            val dosisFormateada = if (dosis % 1.0 == 0.0) dosis.toInt().toString() else String.format(Locale.US, "%.1f", dosis)
-            val unidadItem = if (dosis == 1.0 && esObjetoActual) "ud" else unidadMedidaActual
-
-            val aplicado = MedicamentoAplicadoActa(
+            MedicamentoAplicadoActa(
                 idMedicamento = med.id,
                 nombre = med.nombre,
                 concentracion = med.concentracion,
                 cantidad = dosis,
-                unidadMedida = unidadItem,
+                unidadMedida = if (dosis == 1.0 && esObjetoActual) "ud" else unidadMedidaActual,
                 viaAdministracion = via,
-                pacienteDestino = paciente,
-                clientUuid = java.util.UUID.randomUUID().toString()
+                pacienteDestino = paciente
             )
-            medicamentosAplicadosList.add(aplicado)
-
-            // Redacción automática en etTratamiento
-            if (sheetBinding.swSincronizarTratamientoTexto.isChecked) {
-                val textoRedactado = "Suministro de ${med.nombre} ($dosisFormateada $unidadItem - vía $via) a $paciente"
-                concatenarTextoEnCampo(binding.etTratamiento, textoRedactado)
-            }
-
-
-
-            actualizarVistaMedicamentosAplicados()
-
-            programarGuardado()
-
-            bottomSheet.dismiss()
-
-            Toast.makeText(this, "Medicamento aplicado y descontado del maletín", Toast.LENGTH_SHORT).show()
-
         }
-
-
-
-        bottomSheet.show()
-
     }
-
-
 
     private fun actualizarVistaMedicamentosAplicados() {
 
@@ -8716,6 +8777,8 @@ class ActaAtencionActivity : AppCompatActivity() {
 
 
             ActaFormSnapshotMapper.restaurar(binding, entidadNormalizada)
+
+            precargarDireccionDomicilio()
 
             sincronizarLabelsSwitches()
 

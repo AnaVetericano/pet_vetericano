@@ -164,6 +164,13 @@ interface ApiService {
     @GET("adopciones/")
     suspend fun obtenerAnimalesAdopcion(): Response<List<AdopcionAnimalResponse>>
 
+    @POST("adopciones/{id}/solicitar/")
+    suspend fun solicitarAdopcion(
+        @Path("id") idAnimal: Int,
+        @Body request: com.example.petvetericano.models.SolicitarAdopcionRequest =
+            com.example.petvetericano.models.SolicitarAdopcionRequest()
+    ): Response<com.example.petvetericano.models.SolicitarAdopcionResponse>
+
     // --- OTROS MODULOS ---
     @GET("especies/especies/")
     suspend fun obtenerEspecies(

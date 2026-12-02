@@ -30,13 +30,7 @@ class Eventos : AppCompatActivity() {
         setContentView(binding.root)
 
         BottomNavHelper.aplicarInsetSuperior(binding.layoutHeaderEventos)
-        BottomNavHelper.setupCiudadano(
-            this,
-            binding.bottomNavCiudadano,
-            BottomNavHelper.CiudadanoTab.EVENTOS
-        ) {
-            binding.recyclerEventos.smoothScrollToPosition(0)
-        }
+        binding.bottomNavCiudadano.root.visibility = View.GONE
 
         configurarVistas()
         cargarEventos()

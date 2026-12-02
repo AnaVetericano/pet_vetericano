@@ -254,7 +254,13 @@ data class AdopcionAnimalResponse(
     val disponible: Boolean? = null,
     @SerializedName("disponible_adopcion") val disponibleAdopcion: Boolean? = null,
     val fecha: String? = null,
-    @SerializedName("fecha_creacion") val fechaCreacion: String? = null
+    @SerializedName("fecha_creacion") val fechaCreacion: String? = null,
+    val especie: String? = null,
+    val sexo: String? = null,
+    val edad: String? = null,
+    val esterilizado: Boolean? = null,
+    val vacunado: Boolean? = null,
+    @SerializedName("ya_solicitado") val yaSolicitado: Boolean? = null
 ) {
     /**
      * Compatible tanto con el contrato real de `/api/adopciones/` (`estado = "Disponible"`)
@@ -272,6 +278,17 @@ data class AdopcionAnimalResponse(
                 estadoNorm == "apto para adopcion"
         }
 }
+
+data class SolicitarAdopcionRequest(
+    val mensaje: String? = null
+)
+
+data class SolicitarAdopcionResponse(
+    val mensaje: String? = null,
+    @SerializedName("id_solicitud") val idSolicitud: Int? = null,
+    val animal: Int? = null,
+    @SerializedName("ya_solicitado") val yaSolicitado: Boolean? = null
+)
 
 // peticion
 data class Petition(

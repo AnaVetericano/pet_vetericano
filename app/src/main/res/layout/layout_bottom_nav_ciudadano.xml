@@ -113,36 +113,36 @@
                 android:textSize="11sp" />
         </LinearLayout>
 
-        <!-- Tab 3: Eventos -->
+        <!-- Tab 3: Adopciones -->
         <LinearLayout
-            android:id="@+id/navItemEventos"
+            android:id="@+id/navItemAdopciones"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
-            android:contentDescription="@string/nav_eventos"
+            android:contentDescription="@string/nav_adopciones"
             android:focusable="true"
             android:gravity="center"
             android:orientation="vertical">
 
             <FrameLayout
-                android:id="@+id/navPillEventos"
+                android:id="@+id/navPillAdopciones"
                 android:layout_width="56dp"
                 android:layout_height="30dp">
 
                 <ImageView
-                    android:id="@+id/ivNavEventos"
+                    android:id="@+id/ivNavAdopciones"
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_nav_eventos"
+                    android:src="@drawable/ic_nav_adopciones"
                     app:tint="@color/text_secondary" />
             </FrameLayout>
 
             <TextView
-                android:id="@+id/tvNavEventos"
+                android:id="@+id/tvNavAdopciones"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
@@ -150,7 +150,7 @@
                 android:fontFamily="@font/nunito"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="@string/nav_eventos"
+                android:text="@string/nav_adopciones"
                 android:textColor="@color/text_secondary"
                 android:textSize="11sp" />
         </LinearLayout>

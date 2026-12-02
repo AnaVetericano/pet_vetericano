@@ -114,4 +114,135 @@ class AdopcionMappingTest {
         )
         assertTrue(conDisponibleAdopcion.esDisponible)
     }
+
+    @Test
+    fun adopcionResponse_mapeaCamposEnriquecidosYFiltradoFunciona() {
+        val jsonBackend = """
+            [
+                {
+                    "id": 31,
+                    "nombre": "Bruno",
+                    "raza": "Labrador",
+                    "descripcion": "Muy sociable.",
+                    "imagen": "",
+                    "estado": "Disponible",
+                    "fecha": "2026-12-01",
+                    "especie": "Canino",
+                    "sexo": "Macho",
+                    "edad": "2 años",
+                    "esterilizado": true,
+                    "vacunado": true,
+                    "ya_solicitado": true
+                },
+                {
+                    "id": 30,
+                    "nombre": "Luna",
+                    "raza": "Atigrada",
+                    "descripcion": "Cariñosa.",
+                    "imagen": "",
+                    "estado": "Disponible",
+                    "fecha": "2026-12-01",
+                    "especie": "Felino",
+                    "sexo": "Hembra",
+                    "edad": "8 meses",
+                    "esterilizado": false,
+                    "vacunado": true,
+                    "ya_solicitado": false
+                }
+            ]
+        """.trimIndent()
+
+        val listType = object : TypeToken<List<AdopcionAnimalResponse>>() {}.type
+        val remotos: List<AdopcionAnimalResponse> = gson.fromJson(jsonBackend, listType)
+        val mapeados = Adopcion.mapearAnimalesDisponibles(remotos)
+
+        assertEquals(2, mapeados.size)
+        val bruno = mapeados[0]
+        assertEquals(31, bruno.idAnimal)
+        assertEquals("Canino", bruno.especie)
+        assertEquals("Macho", bruno.sexo)
+        assertEquals("2 años", bruno.edad)
+        assertTrue(bruno.esterilizado)
+        assertTrue(bruno.vacunado)
+        assertTrue(bruno.yaSolicitado)
+
+        assertEquals(2, Adopcion.filtrarAnimales(mapeados, "", Adopcion.FiltroAdopcion.TODOS).size)
+        assertEquals(listOf("Bruno"), Adopcion.filtrarAnimales(mapeados, "", Adopcion.FiltroAdopcion.PERROS).map { it.nombre })
+        assertEquals(listOf("Luna"), Adopcion.filtrarAnimales(mapeados, "", Adopcion.FiltroAdopcion.GATOS).map { it.nombre })
+        assertEquals(listOf("Bruno"), Adopcion.filtrarAnimales(mapeados, "", Adopcion.FiltroAdopcion.MACHO).map { it.nombre })
+        assertEquals(listOf("Luna"), Adopcion.filtrarAnimales(mapeados, "", Adopcion.FiltroAdopcion.HEMBRA).map { it.nombre })
+        assertEquals(listOf("Luna"), Adopcion.filtrarAnimales(mapeados, "atigrad", Adopcion.FiltroAdopcion.TODOS).map { it.nombre })
+    }
+
+    @Test
+    fun adopcionResponse_extraeHistoriaClinicaYVariantesDeEspecieSexoYSede() {
+        val jsonBackend = """
+            [
+                {
+                    "id": 45,
+                    "nombre": "Coco",
+                    "raza": "Siamés",
+                    "descripcion": "Gata hembra de 1 año recuperada.",
+                    "imagen": "",
+                    "estado": "Disponible",
+                    "fecha": "2026-12-02",
+                    "historia_clinica": {
+                        "especie": "Felína",
+                        "sexo": "F",
+                        "edad": "1 año",
+                        "vacunas": "Triple felina",
+                        "estado_reproductivo": "Esterilizada"
+                    }
+                },
+                {
+                    "id": 44,
+                    "nombre": "Toby",
+                    "raza": "Beagle",
+                    "descripcion": "Perro macho de 3 años.",
+                    "imagen": "",
+                    "estado": "Disponible",
+                    "fecha": "2026-12-02",
+                    "evaluacion_medica": {
+                        "especie": "Perro",
+                        "sexo": "Masculino",
+                        "edad": "3 años",
+                        "vacunado": true,
+                        "esterilizado": false
+                    }
+                },
+                {
+                    "id": 43,
+                    "nombre": "Milo",
+                    "raza": "Labrador",
+                    "descripcion": "Cachorro macho de 6 meses vacunado.",
+                    "imagen": "",
+                    "estado": "Disponible",
+                    "fecha": "2026-12-02"
+                }
+            ]
+        """.trimIndent()
+
+        val listType = object : TypeToken<List<AdopcionAnimalResponse>>() {}.type
+        val remotos: List<AdopcionAnimalResponse> = gson.fromJson(jsonBackend, listType)
+        val mapeados = Adopcion.mapearAnimalesDisponibles(remotos)
+
+        assertEquals(3, mapeados.size)
+
+        val coco = mapeados[0]
+        assertEquals("Popayán - CBA", coco.sede)
+        assertEquals("1 año", coco.edad)
+        assertTrue(coco.vacunado)
+        assertTrue(coco.esterilizado)
+
+        val milo = mapeados[2]
+        assertEquals("Canino", milo.especie)
+        assertEquals("Macho", milo.sexo)
+        assertEquals("6 meses", milo.edad)
+        assertTrue(milo.vacunado)
+
+        assertEquals(listOf("Toby", "Milo"), Adopcion.filtrarAnimales(mapeados, "", Adopcion.FiltroAdopcion.PERROS).map { it.nombre })
+        assertEquals(listOf("Coco"), Adopcion.filtrarAnimales(mapeados, "", Adopcion.FiltroAdopcion.GATOS).map { it.nombre })
+        assertEquals(listOf("Toby", "Milo"), Adopcion.filtrarAnimales(mapeados, "", Adopcion.FiltroAdopcion.MACHO).map { it.nombre })
+        assertEquals(listOf("Coco"), Adopcion.filtrarAnimales(mapeados, "", Adopcion.FiltroAdopcion.HEMBRA).map { it.nombre })
+    }
 }

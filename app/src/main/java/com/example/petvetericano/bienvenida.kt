@@ -6,21 +6,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.example.petvetericano.offline.AvisoNotificacionesHelper
 import android.os.Bundle
 import android.view.View
-import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.lifecycleScope
-import androidx.viewpager2.widget.ViewPager2
 import com.example.petvetericano.databinding.ActivityBienvenidaBinding
-import com.example.petvetericano.models.VoluntariadoEventos
 import com.example.petvetericano.network.RetrofitClient
 import com.example.petvetericano.notificaciones.ContadorNotificacionesEnVivo
 import com.example.petvetericano.notificaciones.NotificacionesActivity
 import com.example.petvetericano.notificaciones.NotificacionesRepository
-import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 
 class bienvenida : AppCompatActivity() {
@@ -31,10 +26,6 @@ class bienvenida : AppCompatActivity() {
     private val requestNotificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { _ -> }
-
-    private val eventosCarouselAdapter by lazy {
-        EventosCarouselAdapter(emptyList()) { evento -> confirmarPostulacionCarrusel(evento) }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,7 +60,6 @@ class bienvenida : AppCompatActivity() {
                 actualizarBadgeNotificaciones()
                 ContadorNotificacionesEnVivo.observar(this) { actualizarBadgeNotificaciones() }
                 configurarEventos()
-                configurarCarrusel()
                 evaluarAvisoNotificaciones(savedInstanceState)
             }
         } else {
@@ -133,7 +123,6 @@ class bienvenida : AppCompatActivity() {
             actualizarBadgeNotificaciones()
             ContadorNotificacionesEnVivo.observar(this@bienvenida) { actualizarBadgeNotificaciones() }
             configurarEventos()
-            configurarCarrusel()
             evaluarAvisoNotificaciones(savedInstanceState)
         }
     }
@@ -148,7 +137,6 @@ class bienvenida : AppCompatActivity() {
             RetrofitClient.authToken = token
             cargarDashboard()
             actualizarBadgeNotificaciones()
-            cargarEventosParaCarrusel()
         }
     }
 
@@ -158,8 +146,7 @@ class bienvenida : AppCompatActivity() {
             startActivity(intent)
         }
         binding.cardAdopcion.setOnClickListener {
-            val intent = Intent(this, Adopcion::class.java)
-            startActivity(intent)
+            BottomNavHelper.navegarACiudadano(this, BottomNavHelper.CiudadanoTab.ADOPCIONES)
         }
     }
 
@@ -215,104 +202,11 @@ class bienvenida : AppCompatActivity() {
         }
     }
 
-    // ---------------- CARRUSEL DE EVENTOS ----------------
-
-    private fun configurarCarrusel() {
-        binding.eventosViewPager.adapter = eventosCarouselAdapter
-        binding.eventosViewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
-            override fun onPageSelected(position: Int) {
-                actualizarPuntos(position)
-            }
-        })
-    }
-
-    private fun cargarEventosParaCarrusel() {
-        lifecycleScope.launch {
-            try {
-                val respuesta = RetrofitClient.apiService.obtenerEventos(
-                    "Bearer ${SharedPreferencesManager(this@bienvenida).getAccessToken()}"
-                )
-                val eventos: List<VoluntariadoEventos>? = respuesta.body()
-                if (respuesta.isSuccessful && !eventos.isNullOrEmpty()) {
-                    eventosCarouselAdapter.actualizarLista(eventos)
-                    crearPuntos(eventos.size)
-                    binding.tvTituloEventos.visibility = View.VISIBLE
-                    binding.eventosCarouselContainer.visibility = View.VISIBLE
-                } else {
-                    binding.tvTituloEventos.visibility = View.GONE
-                    binding.eventosCarouselContainer.visibility = View.GONE
-                }
-            } catch (e: Exception) {
-                binding.tvTituloEventos.visibility = View.GONE
-                binding.eventosCarouselContainer.visibility = View.GONE
-            }
-        }
-    }
-
-    private fun crearPuntos(cantidad: Int) {
-        binding.dotsContainer.removeAllViews()
-        val size = (8 * resources.displayMetrics.density).toInt()
-        val margin = (3 * resources.displayMetrics.density).toInt()
-        for (i in 0 until cantidad) {
-            val dot = View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(size, size).apply {
-                    marginStart = margin
-                    marginEnd = margin
-                }
-            }
-            binding.dotsContainer.addView(dot)
-        }
-        actualizarPuntos(binding.eventosViewPager.currentItem)
-    }
-
-    private fun actualizarPuntos(posicion: Int) {
-        for (i in 0 until binding.dotsContainer.childCount) {
-            binding.dotsContainer.getChildAt(i).setBackgroundResource(
-                if (i == posicion) R.drawable.circle_blue else R.drawable.circle_gray
-            )
-        }
-    }
-
-    private fun confirmarPostulacionCarrusel(evento: VoluntariadoEventos) {
-        val titulo = evento.titulo.replace("\"", "").trim()
-        AlertDialog.Builder(this)
-            .setTitle("¿Confirmar postulación?")
-            .setMessage("Te postularás a \"$titulo\" con los datos de tu cuenta. El equipo te contactará.")
-            .setNegativeButton("Cancelar") { d, _ -> d.dismiss() }
-            .setPositiveButton("Confirmar") { d, _ ->
-                d.dismiss()
-                postularseDesdeCarrusel(evento)
-            }
-            .show()
-    }
-
     private fun evaluarAvisoNotificaciones(savedInstanceState: Bundle?) {
         if (savedInstanceState == null && !avisoNotificacionesEvaluado) {
             avisoNotificacionesEvaluado = true
             AvisoNotificacionesHelper.mostrarAvisoSiCorresponde(this) {
                 requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
-    }
-
-    private fun postularseDesdeCarrusel(evento: VoluntariadoEventos) {
-        val token = SharedPreferencesManager(this).getAccessToken()
-        if (token.isEmpty()) {
-            Toast.makeText(this, "Debes iniciar sesión para postularte.", Toast.LENGTH_LONG).show()
-            return
-        }
-        lifecycleScope.launch {
-            try {
-                val respuesta = RetrofitClient.apiService.postularse("Bearer $token", evento.id)
-                val msg = when (respuesta.code()) {
-                    201 -> respuesta.body()?.mensaje ?: "¡Te has postulado exitosamente!"
-                    400 -> "Ya te encuentras postulado a esta jornada."
-                    401 -> "Sesión expirada. Inicia sesión nuevamente."
-                    else -> "Error al postularse (${respuesta.code()})."
-                }
-                Snackbar.make(binding.root, msg, Snackbar.LENGTH_LONG).show()
-            } catch (e: Exception) {
-                Toast.makeText(this@bienvenida, "Error de conexión. Revisa tu internet.", Toast.LENGTH_LONG).show()
             }
         }
     }

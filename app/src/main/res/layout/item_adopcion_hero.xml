@@ -32,8 +32,9 @@
                 android:id="@+id/imgAnimal"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:background="@color/chip_bg_neutral"
                 android:contentDescription="@string/adopcion_ux_cd_foto_animal"
-                android:scaleType="centerCrop" />
+                android:scaleType="center" />
 
             <LinearLayout
                 android:id="@+id/badgeEstadoRecuperado"

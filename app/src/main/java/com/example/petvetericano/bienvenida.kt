@@ -5,15 +5,12 @@ import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContracts
 import com.example.petvetericano.offline.AvisoNotificacionesHelper
 import android.os.Bundle
-import android.util.Log
 import android.view.View
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.PagerSnapHelper
 import com.example.petvetericano.databinding.ActivityBienvenidaBinding
 import com.example.petvetericano.network.RetrofitClient
 import com.example.petvetericano.notificaciones.ContadorNotificacionesEnVivo
@@ -29,20 +26,6 @@ class bienvenida : AppCompatActivity() {
     private val requestNotificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { _ -> }
-
-    private val adopcionesHomeAdapter by lazy {
-        AdopcionHeroAdapter(
-            modoCarrusel = true,
-            onVerDetalle = { animal, yaSolicitado ->
-                AdopcionSolicitudesHelper.mostrarDetalleAnimal(this, animal, yaSolicitado) {
-                    solicitarAdopcionDesdeHome(it)
-                }
-            },
-            onSolicitar = { animal ->
-                solicitarAdopcionDesdeHome(animal)
-            }
-        )
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,7 +51,7 @@ class bienvenida : AppCompatActivity() {
                 binding.bottomNavCiudadano,
                 BottomNavHelper.CiudadanoTab.INICIO
             ) {
-                binding.rvAdopcionesHome.smoothScrollToPosition(0)
+                binding.scrollBienvenida.smoothScrollTo(0, 0)
             }
             if (token.isEmpty() && refreshToken.isNotEmpty()) {
                 refrescarAccesoYContinuar(prefs, refreshToken, savedInstanceState)
@@ -77,8 +60,6 @@ class bienvenida : AppCompatActivity() {
                 actualizarBadgeNotificaciones()
                 ContadorNotificacionesEnVivo.observar(this) { actualizarBadgeNotificaciones() }
                 configurarEventos()
-                configurarCarruselAdopciones()
-                cargarAdopcionesHome()
                 evaluarAvisoNotificaciones(savedInstanceState)
             }
         } else {
@@ -142,8 +123,6 @@ class bienvenida : AppCompatActivity() {
             actualizarBadgeNotificaciones()
             ContadorNotificacionesEnVivo.observar(this@bienvenida) { actualizarBadgeNotificaciones() }
             configurarEventos()
-            configurarCarruselAdopciones()
-            cargarAdopcionesHome()
             evaluarAvisoNotificaciones(savedInstanceState)
         }
     }
@@ -158,7 +137,6 @@ class bienvenida : AppCompatActivity() {
             RetrofitClient.authToken = token
             cargarDashboard()
             actualizarBadgeNotificaciones()
-            cargarAdopcionesHome(silencioso = true)
         }
     }
 
@@ -167,7 +145,7 @@ class bienvenida : AppCompatActivity() {
             val intent = Intent(this, reportar_peticion::class.java)
             startActivity(intent)
         }
-        binding.btnVerTodasAdopciones.setOnClickListener {
+        binding.cardAdopcion.setOnClickListener {
             BottomNavHelper.navegarACiudadano(this, BottomNavHelper.CiudadanoTab.ADOPCIONES)
         }
     }
@@ -222,59 +200,6 @@ class bienvenida : AppCompatActivity() {
                 Toast.makeText(this@bienvenida, "Error de conexión: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
             }
         }
-    }
-
-    // ---------------- CARRUSEL DE ADOPCIONES ----------------
-
-    private fun configurarCarruselAdopciones() {
-        if (binding.rvAdopcionesHome.adapter != null) return
-        binding.rvAdopcionesHome.layoutManager =
-            LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
-        binding.rvAdopcionesHome.adapter = adopcionesHomeAdapter
-        if (binding.rvAdopcionesHome.onFlingListener == null) {
-            PagerSnapHelper().attachToRecyclerView(binding.rvAdopcionesHome)
-        }
-    }
-
-    private fun cargarAdopcionesHome(silencioso: Boolean = false) {
-        if (!silencioso && adopcionesHomeAdapter.itemCount == 0) {
-            binding.progressAdopcionesHome.visibility = View.VISIBLE
-            binding.cardSinAdopcionesHome.visibility = View.GONE
-        }
-
-        lifecycleScope.launch {
-            try {
-                val respuesta = RetrofitClient.apiService.obtenerAnimalesAdopcion()
-                if (isFinishing || isDestroyed) return@launch
-
-                if (respuesta.isSuccessful) {
-                    val disponibles = Adopcion.mapearAnimalesDisponibles(
-                        respuesta.body().orEmpty()
-                    ).take(8)
-                    val solicitados = AdopcionSolicitudesHelper.obtenerIdsSolicitados(this@bienvenida)
-                    adopcionesHomeAdapter.actualizarLista(disponibles, solicitados)
-                    binding.cardSinAdopcionesHome.visibility =
-                        if (disponibles.isEmpty()) View.VISIBLE else View.GONE
-                } else if (!silencioso && adopcionesHomeAdapter.itemCount == 0) {
-                    binding.cardSinAdopcionesHome.visibility = View.VISIBLE
-                }
-            } catch (e: Exception) {
-                Log.e("API_ADOPCIONES_HOME", "Error al cargar adopciones en inicio", e)
-                if (!silencioso && adopcionesHomeAdapter.itemCount == 0) {
-                    binding.cardSinAdopcionesHome.visibility = View.VISIBLE
-                }
-            } finally {
-                if (!isFinishing && !isDestroyed) {
-                    binding.progressAdopcionesHome.visibility = View.GONE
-                }
-            }
-        }
-    }
-
-    private fun solicitarAdopcionDesdeHome(animal: AnimalCompania) {
-        if (adopcionesHomeAdapter.estaSolicitado(animal)) return
-        adopcionesHomeAdapter.marcarSolicitado(animal.idAnimal)
-        AdopcionSolicitudesHelper.registrarSolicitudLocal(this, animal)
     }
 
     private fun evaluarAvisoNotificaciones(savedInstanceState: Bundle?) {

@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.view.View
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.core.content.ContextCompat
 import com.example.petvetericano.models.SolicitarAdopcionRequest
 import com.example.petvetericano.network.RetrofitClient
@@ -112,7 +112,7 @@ object AdopcionSolicitudesHelper {
 
     fun registrarSolicitudLocal(activity: Activity, animal: AnimalCompania) {
         marcarSolicitado(activity, animal.idAnimal)
-        AlertDialog.Builder(activity)
+        MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.adopcion_ux_confirmacion_titulo)
             .setMessage(R.string.adopcion_ux_confirmacion_mensaje)
             .setCancelable(true)
@@ -144,7 +144,7 @@ object AdopcionSolicitudesHelper {
             add(animal.descripcion)
         }
 
-        val builder = AlertDialog.Builder(activity)
+        val builder = MaterialAlertDialogBuilder(activity)
             .setTitle(activity.getString(R.string.adopcion_ux_detalle_titulo, animal.nombre))
             .setMessage(lineas.joinToString("\n"))
             .setCancelable(true)

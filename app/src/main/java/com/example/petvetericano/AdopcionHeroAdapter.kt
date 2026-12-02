@@ -195,7 +195,7 @@ class AdopcionHeroAdapter(
                 Glide.with(context).clear(imageView)
             } catch (_: Exception) {
             }
-            imageView.setImageResource(R.drawable.pastor_gato)
+            imageView.setImageResource(R.drawable.ic_adopcion_sin_foto)
             return
         }
 
@@ -206,8 +206,8 @@ class AdopcionHeroAdapter(
                     val bytes = Base64.decode(base64Part, Base64.DEFAULT)
                     Glide.with(context)
                         .load(bytes)
-                        .placeholder(R.drawable.pastor_gato)
-                        .error(R.drawable.pastor_gato)
+                        .placeholder(R.drawable.ic_adopcion_sin_foto)
+                        .error(R.drawable.ic_adopcion_sin_foto)
                         .centerCrop()
                         .into(imageView)
                     return
@@ -216,12 +216,12 @@ class AdopcionHeroAdapter(
 
             Glide.with(context)
                 .load(valor)
-                .placeholder(R.drawable.pastor_gato)
-                .error(R.drawable.pastor_gato)
+                .placeholder(R.drawable.ic_adopcion_sin_foto)
+                .error(R.drawable.ic_adopcion_sin_foto)
                 .centerCrop()
                 .into(imageView)
         } catch (_: Exception) {
-            imageView.setImageResource(R.drawable.pastor_gato)
+            imageView.setImageResource(R.drawable.ic_adopcion_sin_foto)
         }
     }
 }

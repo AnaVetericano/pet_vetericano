@@ -5,7 +5,6 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
 import android.view.View
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -31,11 +30,66 @@ class Adopcion : AppCompatActivity() {
     companion object {
         internal const val DESCRIPCION_DEFAULT_CBA =
             "Paciente recuperado satisfactoriamente en el Centro de Bienestar Animal (CBA), fuera de peligro y apto para adopción responsable."
+        private const val SEDE_DEFAULT_CBA = "Popayán - CBA"
+        private val VALORES_VACUNA_VACIOS = setOf(
+            "", "no", "ninguna", "ninguno", "n/a", "na", "sin vacunas", "sin registro", "-"
+        )
+        private val TOKENS_ESTERILIZADO = listOf(
+            "esteril", "castrad", "ovariohisterect", "orquiect"
+        )
+        private val TOKENS_ESPECIE_PERRO = listOf(
+            "perr", "canin", "beagle", "labrador", "pitbull", "pastor", "golden", "husky",
+            "poodle", "chihuahua", "schnauzer", "bulldog", "rottweiler", "boxer", "pug",
+            "cocker", "yorkshire", "shih", "pinscher", "pincher", "dalmata", "terrier", "salchicha"
+        )
+        private val TOKENS_ESPECIE_GATO = listOf(
+            "gat", "felin", "siames", "persa", "angora", "bengal", "carey",
+            "calico", "atigrad", "sphynx", "esfinge", "michi"
+        )
+        private val PATRON_EDAD = Regex("\\b(\\d{1,2})\\s*(anos?|mes(?:es)?)\\b")
+        private val PATRON_SEXO_MACHO = Regex("\\b(macho|masculino)\\b")
+        private val PATRON_SEXO_HEMBRA = Regex("\\b(hembra|femenino)\\b")
 
         private fun normalizarTexto(texto: String): String {
             val sinAcentos = Normalizer.normalize(texto.trim(), Normalizer.Form.NFD)
                 .replace("\\p{Mn}+".toRegex(), "")
             return sinAcentos.lowercase()
+        }
+
+        private fun tieneVacunasRegistradas(raw: String?): Boolean {
+            val norm = normalizarTexto(raw.orEmpty())
+            return norm !in VALORES_VACUNA_VACIOS
+        }
+
+        private fun indicaEsterilizado(raw: String?): Boolean {
+            val norm = normalizarTexto(raw.orEmpty())
+            if (norm.isEmpty()) return false
+            return TOKENS_ESTERILIZADO.any { norm.contains(it) }
+        }
+
+        private fun extraerEdadDesdeTexto(texto: String): String {
+            val match = PATRON_EDAD.find(normalizarTexto(texto)) ?: return ""
+            val cantidad = match.groupValues[1].toIntOrNull() ?: return ""
+            val unidad = match.groupValues[2]
+            return if (unidad.startsWith("mes")) {
+                if (cantidad == 1) "1 mes" else "$cantidad meses"
+            } else {
+                if (cantidad == 1) "1 año" else "$cantidad años"
+            }
+        }
+
+        private fun inferirEspecieDesdeTexto(raza: String, descripcion: String): String {
+            val fuente = normalizarTexto("$raza $descripcion")
+            if (TOKENS_ESPECIE_PERRO.any { fuente.contains(it) }) return "Canino"
+            if (TOKENS_ESPECIE_GATO.any { fuente.contains(it) }) return "Felino"
+            return ""
+        }
+
+        private fun inferirSexoDesdeTexto(descripcion: String): String {
+            val fuente = normalizarTexto(descripcion)
+            if (PATRON_SEXO_MACHO.containsMatchIn(fuente)) return "Macho"
+            if (PATRON_SEXO_HEMBRA.containsMatchIn(fuente)) return "Hembra"
+            return ""
         }
 
         /**
@@ -82,6 +136,8 @@ class Adopcion : AppCompatActivity() {
                 .filter { it.esDisponible }
                 .sortedByDescending { it.id }
                 .map { animal ->
+                    val hc = animal.historiaClinica
+                    val ev = animal.evaluacionMedica
                     val nombreLimpio = animal.nombre?.trim()?.takeIf { it.isNotEmpty() }
                         ?: "Animal de compañía CBA"
                     val razaLimpia = animal.raza?.trim()?.takeIf {
@@ -89,6 +145,40 @@ class Adopcion : AppCompatActivity() {
                     } ?: "Mestizo"
                     val descripcionLimpia = animal.descripcion?.trim()?.takeIf { it.isNotEmpty() }
                         ?: DESCRIPCION_DEFAULT_CBA
+
+                    val especieResuelta = sequenceOf(animal.especie, hc?.especie, ev?.especie)
+                        .mapNotNull { it?.trim()?.takeIf { v -> v.isNotEmpty() } }
+                        .firstOrNull()
+                        ?: inferirEspecieDesdeTexto(razaLimpia, descripcionLimpia)
+
+                    val sexoResuelto = sequenceOf(animal.sexo, hc?.sexo, ev?.sexo)
+                        .mapNotNull { it?.trim()?.takeIf { v -> v.isNotEmpty() } }
+                        .firstOrNull()
+                        ?: inferirSexoDesdeTexto(descripcionLimpia)
+
+                    val edadResuelta = sequenceOf(animal.edad, hc?.edad, ev?.edad)
+                        .mapNotNull { it?.trim()?.takeIf { v -> v.isNotEmpty() } }
+                        .firstOrNull()
+                        ?: extraerEdadDesdeTexto(descripcionLimpia)
+
+                    val vacunadoResuelto = animal.vacunado == true ||
+                        hc?.vacunado == true ||
+                        ev?.vacunado == true ||
+                        tieneVacunasRegistradas(animal.vacunas) ||
+                        tieneVacunasRegistradas(hc?.vacunas) ||
+                        tieneVacunasRegistradas(ev?.vacunas) ||
+                        normalizarTexto(descripcionLimpia).contains("vacunad")
+
+                    val esterilizadoResuelto = animal.esterilizado == true ||
+                        hc?.esterilizado == true ||
+                        ev?.esterilizado == true ||
+                        indicaEsterilizado(animal.estadoReproductivo) ||
+                        indicaEsterilizado(hc?.estadoReproductivo) ||
+                        indicaEsterilizado(ev?.estadoReproductivo) ||
+                        indicaEsterilizado(descripcionLimpia)
+
+                    val sedeResuelta = animal.sede?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: SEDE_DEFAULT_CBA
 
                     AnimalCompania(
                         idFicha = "#ADOP-${animal.id.coerceAtLeast(0).toString().padStart(4, '0')}",
@@ -98,12 +188,13 @@ class Adopcion : AppCompatActivity() {
                         urlImagen = normalizarUrlImagenAnimal(animal.imagen, apiBaseUrl),
                         urlYoutube = null,
                         idAnimal = animal.id,
-                        especie = animal.especie?.trim().orEmpty(),
-                        sexo = animal.sexo?.trim().orEmpty(),
-                        edad = animal.edad?.trim().orEmpty(),
-                        esterilizado = animal.esterilizado == true,
-                        vacunado = animal.vacunado == true,
-                        yaSolicitado = animal.yaSolicitado == true
+                        especie = especieResuelta,
+                        sexo = sexoResuelto,
+                        edad = edadResuelta,
+                        esterilizado = esterilizadoResuelto,
+                        vacunado = vacunadoResuelto,
+                        yaSolicitado = animal.yaSolicitado == true,
+                        sede = sedeResuelta
                     )
                 }
         }
@@ -111,7 +202,7 @@ class Adopcion : AppCompatActivity() {
         internal fun filtrarAnimales(
             lista: List<AnimalCompania>,
             consulta: String,
-            filtro: FiltroAdopcion
+            filtro: FiltroAdopcion = FiltroAdopcion.TODOS
         ): List<AnimalCompania> {
             val q = normalizarTexto(consulta)
             return lista.filter { animal ->
@@ -119,10 +210,10 @@ class Adopcion : AppCompatActivity() {
                 val sexoNorm = normalizarTexto(animal.sexo)
                 val coincideFiltro = when (filtro) {
                     FiltroAdopcion.TODOS -> true
-                    FiltroAdopcion.PERROS -> especieNorm.contains("canin") || especieNorm.contains("perr")
-                    FiltroAdopcion.GATOS -> especieNorm.contains("felin") || especieNorm.contains("gat")
-                    FiltroAdopcion.MACHO -> sexoNorm == "m" || sexoNorm.startsWith("macho")
-                    FiltroAdopcion.HEMBRA -> sexoNorm == "h" || sexoNorm == "f" || sexoNorm.startsWith("hembra")
+                    FiltroAdopcion.PERROS -> especieNorm.contains("perr") || especieNorm.contains("canin")
+                    FiltroAdopcion.GATOS -> especieNorm.contains("gat") || especieNorm.contains("felin")
+                    FiltroAdopcion.MACHO -> sexoNorm == "m" || sexoNorm.contains("macho") || sexoNorm.contains("masculino")
+                    FiltroAdopcion.HEMBRA -> sexoNorm == "h" || sexoNorm == "f" || sexoNorm.contains("hembra") || sexoNorm.contains("femenino")
                 }
                 if (!coincideFiltro) return@filter false
 
@@ -138,7 +229,6 @@ class Adopcion : AppCompatActivity() {
     private lateinit var binding: ActivityAdopcionBinding
     private lateinit var adapter: AdopcionHeroAdapter
     private var catalogoCompleto: List<AnimalCompania> = emptyList()
-    private var filtroActual: FiltroAdopcion = FiltroAdopcion.TODOS
     private var consultaActual: String = ""
     private var primeraCargaEnCurso = true
 
@@ -200,10 +290,10 @@ class Adopcion : AppCompatActivity() {
             cargarAdopciones(desdeSwipe = true)
         }
 
-        configurarBusquedaYFiltros()
+        configurarBuscador()
     }
 
-    private fun configurarBusquedaYFiltros() {
+    private fun configurarBuscador() {
         binding.etBuscarAdopcion.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -218,44 +308,10 @@ class Adopcion : AppCompatActivity() {
         binding.btnLimpiarBusqueda.setOnClickListener {
             binding.etBuscarAdopcion.setText("")
         }
-
-        val mapaChips = mapOf(
-            FiltroAdopcion.TODOS to binding.chipFiltroTodos,
-            FiltroAdopcion.PERROS to binding.chipFiltroPerros,
-            FiltroAdopcion.GATOS to binding.chipFiltroGatos,
-            FiltroAdopcion.MACHO to binding.chipFiltroMacho,
-            FiltroAdopcion.HEMBRA to binding.chipFiltroHembra
-        )
-
-        mapaChips.forEach { (filtro, chipView) ->
-            chipView.setOnClickListener {
-                if (filtroActual != filtro) {
-                    filtroActual = filtro
-                    actualizarEstilosChips(mapaChips)
-                    aplicarFiltrosYMostrar()
-                }
-            }
-        }
-        actualizarEstilosChips(mapaChips)
-    }
-
-    private fun actualizarEstilosChips(mapaChips: Map<FiltroAdopcion, TextView>) {
-        mapaChips.forEach { (filtro, chip) ->
-            val activo = filtro == filtroActual
-            chip.setBackgroundResource(
-                if (activo) R.drawable.bg_chip_filtro_activo else R.drawable.bg_chip_adopcion_neutral
-            )
-            chip.setTextColor(
-                ContextCompat.getColor(
-                    this,
-                    if (activo) R.color.white else R.color.text_secondary
-                )
-            )
-        }
     }
 
     private fun aplicarFiltrosYMostrar() {
-        val filtrados = filtrarAnimales(catalogoCompleto, consultaActual, filtroActual)
+        val filtrados = filtrarAnimales(catalogoCompleto, consultaActual)
         val solicitados = AdopcionSolicitudesHelper.obtenerIdsSolicitados(this)
         adapter.actualizarLista(filtrados, solicitados)
 
@@ -334,48 +390,8 @@ class Adopcion : AppCompatActivity() {
 
     private fun solicitarAdopcionDesdeLista(animal: AnimalCompania) {
         if (adapter.estaSolicitado(animal)) return
-        adapter.marcarEnviando(animal.idAnimal, true)
-
-        lifecycleScope.launch {
-            val resultado = AdopcionSolicitudesHelper.solicitarAdopcionRemota(
-                this@Adopcion,
-                animal
-            )
-            if (isFinishing || isDestroyed) return@launch
-
-            when (resultado) {
-                is ResultadoSolicitudAdopcion.Exito -> {
-                    adapter.marcarSolicitado(animal.idAnimal)
-                    AdopcionSolicitudesHelper.mostrarSnackbarConfirmacion(
-                        binding.root,
-                        getString(R.string.adopcion_ux_snackbar_enviada)
-                    )
-                }
-                is ResultadoSolicitudAdopcion.YaSolicitado -> {
-                    adapter.marcarSolicitado(animal.idAnimal)
-                    AdopcionSolicitudesHelper.mostrarSnackbarConfirmacion(
-                        binding.root,
-                        resultado.mensaje
-                    )
-                }
-                is ResultadoSolicitudAdopcion.SesionExpirada -> {
-                    adapter.marcarEnviando(animal.idAnimal, false)
-                    Toast.makeText(
-                        this@Adopcion,
-                        R.string.adopcion_ux_error_sesion,
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-                is ResultadoSolicitudAdopcion.Error -> {
-                    adapter.marcarEnviando(animal.idAnimal, false)
-                    Toast.makeText(
-                        this@Adopcion,
-                        resultado.mensaje,
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            }
-        }
+        adapter.marcarSolicitado(animal.idAnimal)
+        AdopcionSolicitudesHelper.registrarSolicitudLocal(this, animal)
     }
 }
 

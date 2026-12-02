@@ -13,5 +13,6 @@ data class AnimalCompania(
     val edad: String = "",
     val esterilizado: Boolean = false,
     val vacunado: Boolean = false,
-    val yaSolicitado: Boolean = false
+    val yaSolicitado: Boolean = false,
+    val sede: String = "Popayán - CBA"
 )

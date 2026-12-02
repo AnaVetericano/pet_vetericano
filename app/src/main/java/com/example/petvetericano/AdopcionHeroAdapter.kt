@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
@@ -32,17 +33,29 @@ class AdopcionHeroAdapter(
         )
         val density = parent.resources.displayMetrics.density
         val lp = binding.root.layoutParams as ViewGroup.MarginLayoutParams
+        val imgLp = binding.containerImagenAnimal.layoutParams as LinearLayout.LayoutParams
         if (modoCarrusel) {
             val baseWidth = parent.measuredWidth.takeIf { it > 0 }
                 ?: parent.resources.displayMetrics.widthPixels
-            lp.width = (baseWidth * 0.86f).toInt()
+            lp.width = (baseWidth * 0.87f).toInt()
+            lp.height = ViewGroup.LayoutParams.MATCH_PARENT
             lp.marginEnd = (12 * density).toInt()
-            lp.bottomMargin = (4 * density).toInt()
+            lp.bottomMargin = 0
+
+            imgLp.width = ViewGroup.LayoutParams.MATCH_PARENT
+            imgLp.height = 0
+            imgLp.weight = 1f
         } else {
             lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
             lp.marginEnd = 0
             lp.bottomMargin = (16 * density).toInt()
+
+            imgLp.width = ViewGroup.LayoutParams.MATCH_PARENT
+            imgLp.height = (190 * density).toInt()
+            imgLp.weight = 0f
         }
+        binding.containerImagenAnimal.layoutParams = imgLp
         binding.root.layoutParams = lp
         return HeroViewHolder(binding)
     }
@@ -54,39 +67,37 @@ class AdopcionHeroAdapter(
         val enviando = animal.idAnimal > 0 && enviandoIds.contains(animal.idAnimal)
 
         with(holder.binding) {
-            val etiquetaBadge = if (animal.especie.isNotBlank()) {
-                "${animal.especie} · ${animal.idFicha}"
-            } else {
-                animal.idFicha
-            }
-            tvBadgeEspecie.text = etiquetaBadge
             tvNombre.text = animal.nombre
-
-            if (animal.edad.isNotBlank()) {
-                tvEdad.text = animal.edad
-                tvEdad.visibility = View.VISIBLE
-            } else {
-                tvEdad.visibility = View.GONE
+            tvSede.text = animal.sede.ifBlank { context.getString(R.string.adopcion_ux_sede_cba) }
+            tvChipRaza.text = animal.raza.ifBlank {
+                context.getString(R.string.adopcion_ux_chip_disponible)
+            }
+            tvChipEdad.text = animal.edad.ifBlank {
+                context.getString(R.string.adopcion_ux_edad_no_disponible)
             }
 
-            if (animal.sexo.isNotBlank()) {
-                tvChipSexo.text = animal.sexo
-                tvChipSexo.visibility = View.VISIBLE
-            } else {
-                tvChipSexo.visibility = View.GONE
-            }
-
-            tvChipVacunado.visibility = if (animal.vacunado) View.VISIBLE else View.GONE
-            tvChipEsterilizado.visibility = if (animal.esterilizado) View.VISIBLE else View.GONE
-
-            val hayChipsPrincipales = animal.sexo.isNotBlank() || animal.vacunado || animal.esterilizado
-            if (!hayChipsPrincipales) {
-                tvChipFallback.text = animal.raza.ifBlank {
-                    context.getString(R.string.adopcion_ux_chip_disponible)
+            when {
+                animal.vacunado -> {
+                    tvChipEstadoMedico.setBackgroundResource(R.drawable.bg_chip_adopcion_salud)
+                    tvChipEstadoMedico.setTextColor(
+                        ContextCompat.getColor(context, R.color.radix_grass_text)
+                    )
+                    tvChipEstadoMedico.setText(R.string.adopcion_ux_chip_vacunado)
                 }
-                tvChipFallback.visibility = View.VISIBLE
-            } else {
-                tvChipFallback.visibility = View.GONE
+                animal.esterilizado -> {
+                    tvChipEstadoMedico.setBackgroundResource(R.drawable.bg_chip_adopcion_salud)
+                    tvChipEstadoMedico.setTextColor(
+                        ContextCompat.getColor(context, R.color.radix_grass_text)
+                    )
+                    tvChipEstadoMedico.setText(R.string.adopcion_ux_chip_esterilizado)
+                }
+                else -> {
+                    tvChipEstadoMedico.setBackgroundResource(R.drawable.bg_chip_adopcion_neutral)
+                    tvChipEstadoMedico.setTextColor(
+                        ContextCompat.getColor(context, R.color.text_secondary)
+                    )
+                    tvChipEstadoMedico.setText(R.string.adopcion_ux_estado_medico_control)
+                }
             }
 
             cargarImagenAnimal(imgAnimal, animal.urlImagen)

@@ -244,6 +244,17 @@ data class JuridicoResponse(
 )
 
 // --- Adopciones ---
+data class HistoriaClinicaResumenResponse(
+    val especie: String? = null,
+    val sexo: String? = null,
+    val edad: String? = null,
+    val vacunado: Boolean? = null,
+    val vacunas: String? = null,
+    val esterilizado: Boolean? = null,
+    @SerializedName("estado_reproductivo") val estadoReproductivo: String? = null,
+    val diagnostico: String? = null
+)
+
 data class AdopcionAnimalResponse(
     val id: Int = 0,
     val nombre: String? = null,
@@ -255,11 +266,17 @@ data class AdopcionAnimalResponse(
     @SerializedName("disponible_adopcion") val disponibleAdopcion: Boolean? = null,
     val fecha: String? = null,
     @SerializedName("fecha_creacion") val fechaCreacion: String? = null,
+    val sede: String? = null,
     val especie: String? = null,
     val sexo: String? = null,
     val edad: String? = null,
     val esterilizado: Boolean? = null,
     val vacunado: Boolean? = null,
+    val vacunas: String? = null,
+    @SerializedName("estado_reproductivo") val estadoReproductivo: String? = null,
+    val diagnostico: String? = null,
+    @SerializedName("historia_clinica") val historiaClinica: HistoriaClinicaResumenResponse? = null,
+    @SerializedName("evaluacion_medica") val evaluacionMedica: HistoriaClinicaResumenResponse? = null,
     @SerializedName("ya_solicitado") val yaSolicitado: Boolean? = null
 ) {
     /**

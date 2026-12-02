@@ -878,10 +878,17 @@
     <string name="adopcion_ux_enviando">Enviando solicitud…</string>
     <string name="adopcion_ux_solicitud_enviada">Solicitud enviada</string>
     <string name="adopcion_ux_snackbar_enviada">Solicitud enviada al CBA</string>
+    <string name="adopcion_ux_confirmacion_titulo">Solicitud enviada</string>
+    <string name="adopcion_ux_confirmacion_mensaje">Tu solicitud de adopción fue enviada al equipo del CBA. Pronto nos comunicaremos contigo para continuar el proceso y brindarte más información.</string>
+    <string name="adopcion_ux_confirmacion_entendido">Entendido</string>
     <string name="adopcion_ux_ya_solicitada">Ya enviaste una solicitud para esta mascota</string>
     <string name="adopcion_ux_chip_vacunado">Vacunado</string>
     <string name="adopcion_ux_chip_esterilizado">Esterilizado</string>
     <string name="adopcion_ux_chip_disponible">Disponible</string>
+    <string name="adopcion_ux_badge_recuperado">Recuperado</string>
+    <string name="adopcion_ux_sede_cba">Popayán - CBA</string>
+    <string name="adopcion_ux_edad_no_disponible">Edad N/D</string>
+    <string name="adopcion_ux_estado_medico_control">Apto CBA</string>
     <string name="adopcion_ux_subtitulo_pantalla">Animales recuperados listos para un hogar</string>
     <string name="adopcion_ux_buscar_hint">Buscar por nombre o raza…</string>
     <string name="adopcion_ux_filtro_todos">Todos</string>

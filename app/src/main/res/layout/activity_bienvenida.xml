@@ -19,8 +19,8 @@
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingHorizontal="24dp"
-        android:paddingTop="28dp"
-        android:paddingBottom="12dp"
+        android:paddingTop="18dp"
+        android:paddingBottom="8dp"
         app:layout_constraintTop_toTopOf="parent">
 
         <LinearLayout
@@ -108,273 +108,221 @@
         </FrameLayout>
     </LinearLayout>
 
-    <ScrollView
-        android:id="@+id/scrollBienvenida"
+    <LinearLayout
+        android:id="@+id/layoutContenidoBienvenida"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:fillViewport="true"
-        app:layout_constraintTop_toBottomOf="@id/layoutHeader"
+        android:orientation="vertical"
+        android:paddingBottom="12dp"
         app:layout_constraintBottom_toTopOf="@id/bottomNavCiudadano"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        app:layout_constraintTop_toBottomOf="@id/layoutHeader">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/tvTituloAcciones"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="6dp"
+            android:fontFamily="@font/nunito"
+            android:text="@string/lbl_que_deseas_hacer_hoy"
+            android:textColor="@color/text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <!-- ========================= -->
+        <!-- CARD REPORTAR PETICION (HERO) -->
+        <!-- ========================= -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardReportarPeticion"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="vertical"
-            android:paddingBottom="16dp">
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="10dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:outlineAmbientShadowColor="@color/primary_dark"
+            android:outlineSpotShadowColor="@color/primary_dark"
+            android:stateListAnimator="@animator/anim_levitate_card"
+            app:cardBackgroundColor="@color/hero_report_bg"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="5dp"
+            app:strokeColor="@color/hero_report_stroke"
+            app:strokeWidth="1dp"
+            tools:targetApi="p">
 
-            <TextView
-                android:id="@+id/tvTituloAcciones"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginTop="12dp"
-                android:fontFamily="@font/nunito"
-                android:text="@string/lbl_que_deseas_hacer_hoy"
-                android:textColor="@color/text_primary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <!-- ========================= -->
-            <!-- CARD REPORTAR PETICION (HERO) -->
-            <!-- ========================= -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardReportarPeticion"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginTop="16dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:outlineAmbientShadowColor="@color/primary_dark"
-                android:outlineSpotShadowColor="@color/primary_dark"
-                android:stateListAnimator="@animator/anim_levitate_card"
-                app:cardBackgroundColor="@color/hero_report_bg"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="5dp"
-                app:strokeColor="@color/hero_report_stroke"
-                app:strokeWidth="1dp"
-                tools:targetApi="p">
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="18dp">
 
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:clipChildren="false"
-                    android:clipToPadding="false"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="22dp">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tvReportarPeticion"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/nunito_display"
-                            android:text="@string/lbl_reportar_incidencia"
-                            android:textColor="@color/hero_report_title"
-                            android:textSize="22sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:fontFamily="@font/nunito"
-                            android:text="@string/lbl_notifica_animales_heridos_en_calle"
-                            android:textColor="@color/hero_report_subtitle"
-                            android:textSize="13sp" />
-                    </LinearLayout>
-
-                    <com.google.android.material.card.MaterialCardView
-                        android:layout_width="72dp"
-                        android:layout_height="72dp"
-                        android:layout_marginStart="12dp"
-                        app:cardBackgroundColor="@color/hero_report_icon_bg"
-                        app:cardCornerRadius="36dp"
-                        app:cardElevation="2dp"
-                        app:strokeColor="@color/hero_report_icon_stroke"
-                        app:strokeWidth="1dp">
-
-                        <ImageView
-                            android:id="@+id/ivIconoReportar"
-                            android:layout_width="38dp"
-                            android:layout_height="38dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="@string/cd_reportar_peticion"
-                            android:scaleType="fitCenter"
-                            android:src="@drawable/paw_cat"
-                            app:tint="@color/hero_report_icon_tint" />
-                    </com.google.android.material.card.MaterialCardView>
-
-                </LinearLayout>
-
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- ========================= -->
-            <!-- SECCION ADOPCIONES (CARRUSEL HORIZONTAL) -->
-            <!-- ========================= -->
-            <LinearLayout
-                android:id="@+id/layoutHeaderAdopcionesHome"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginTop="22dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tvTituloAdopcionesHome"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:fontFamily="@font/nunito_display"
-                    android:maxLines="1"
-                    android:text="@string/adopcion_ux_home_titulo"
-                    android:textColor="@color/text_primary"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
+                    android:orientation="vertical">
 
-                <LinearLayout
-                    android:id="@+id/btnVerTodasAdopciones"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:contentDescription="@string/adopcion_ux_cd_ver_todos"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingVertical="4dp"
-                    android:paddingStart="8dp">
+                    <TextView
+                        android:id="@+id/tvReportarPeticion"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/nunito_display"
+                        android:text="@string/lbl_reportar_incidencia"
+                        android:textColor="@color/hero_report_title"
+                        android:textSize="21sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/nunito_bold"
-                        android:text="@string/adopcion_ux_ver_todos"
-                        android:textColor="@color/primary"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/nunito"
+                        android:text="@string/lbl_notifica_animales_heridos_en_calle"
+                        android:textColor="@color/hero_report_subtitle"
                         android:textSize="13sp" />
-
-                    <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:layout_marginStart="2dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_chevron_right"
-                        app:tint="@color/primary" />
                 </LinearLayout>
-            </LinearLayout>
-
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:minHeight="240dp">
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvAdopcionesHome"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:clipChildren="false"
-                    android:clipToPadding="false"
-                    android:nestedScrollingEnabled="false"
-                    android:paddingHorizontal="20dp"
-                    tools:itemCount="2"
-                    tools:listitem="@layout/item_adopcion_hero" />
-
-                <ProgressBar
-                    android:id="@+id/progressAdopcionesHome"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:indeterminateTint="@color/primary"
-                    android:visibility="gone" />
 
                 <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardSinAdopcionesHome"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="20dp"
-                    android:visibility="gone"
-                    app:cardBackgroundColor="@color/card_background"
-                    app:cardCornerRadius="16dp"
-                    app:cardElevation="1dp"
-                    app:strokeColor="@color/card_stroke"
+                    android:layout_width="60dp"
+                    android:layout_height="60dp"
+                    android:layout_marginStart="12dp"
+                    app:cardBackgroundColor="@color/hero_report_icon_bg"
+                    app:cardCornerRadius="30dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/hero_report_icon_stroke"
                     app:strokeWidth="1dp">
 
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/nunito"
-                        android:gravity="center"
-                        android:padding="20dp"
-                        android:text="@string/adopcion_ux_vacio_home"
-                        android:textColor="@color/text_muted"
-                        android:textSize="13sp" />
+                    <ImageView
+                        android:id="@+id/ivIconoReportar"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/cd_reportar_peticion"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/paw_cat"
+                        app:tint="@color/hero_report_icon_tint" />
                 </com.google.android.material.card.MaterialCardView>
-            </FrameLayout>
 
-            <!-- ========================= -->
-            <!-- CARRUSEL DE EVENTOS (DINAMICO) -->
-            <!-- ========================= -->
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ========================= -->
+        <!-- SECCION ADOPCIONES (CARRUSEL A ALTURA COMPLETA) -->
+        <!-- ========================= -->
+        <LinearLayout
+            android:id="@+id/layoutHeaderAdopcionesHome"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
             <TextView
-                android:id="@+id/tvTituloEventos"
+                android:id="@+id/tvTituloAdopcionesHome"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="@font/nunito_display"
+                android:maxLines="1"
+                android:text="@string/adopcion_ux_home_titulo"
+                android:textColor="@color/text_primary"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/btnVerTodasAdopciones"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginTop="24dp"
-                android:fontFamily="@font/nunito"
-                android:text="@string/lbl_proximos_eventos"
-                android:textColor="@color/text_primary"
-                android:textSize="18sp"
-                android:textStyle="bold"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/adopcion_ux_cd_ver_todos"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="4dp"
+                android:paddingStart="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito_bold"
+                    android:text="@string/adopcion_ux_ver_todos"
+                    android:textColor="@color/primary"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="2dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/primary" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="10dp"
+            android:layout_weight="1"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvAdopcionesHome"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:paddingHorizontal="20dp"
+                tools:itemCount="2"
+                tools:listitem="@layout/item_adopcion_hero" />
+
+            <ProgressBar
+                android:id="@+id/progressAdopcionesHome"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:indeterminateTint="@color/primary"
                 android:visibility="gone" />
 
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/eventosCarouselContainer"
+                android:id="@+id/cardSinAdopcionesHome"
                 android:layout_width="match_parent"
-                android:layout_height="260dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
                 android:layout_marginHorizontal="20dp"
-                android:layout_marginTop="12dp"
-                android:outlineSpotShadowColor="@color/primary_dark"
                 android:visibility="gone"
                 app:cardBackgroundColor="@color/card_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="3dp"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="1dp"
                 app:strokeColor="@color/card_stroke"
-                app:strokeWidth="1dp"
-                tools:targetApi="p">
+                app:strokeWidth="1dp">
 
-                <androidx.viewpager2.widget.ViewPager2
-                    android:id="@+id/eventosViewPager"
+                <TextView
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
-
-                <LinearLayout
-                    android:id="@+id/dotsContainer"
-                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="bottom|center_horizontal"
-                    android:layout_marginBottom="10dp"
-                    android:orientation="horizontal" />
+                    android:fontFamily="@font/nunito"
+                    android:gravity="center"
+                    android:padding="20dp"
+                    android:text="@string/adopcion_ux_vacio_home"
+                    android:textColor="@color/text_muted"
+                    android:textSize="13sp" />
             </com.google.android.material.card.MaterialCardView>
+        </FrameLayout>
 
-        </LinearLayout>
-    </ScrollView>
+    </LinearLayout>
 
     <include
         android:id="@+id/bottomNavCiudadano"

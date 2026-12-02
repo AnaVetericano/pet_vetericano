@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/cardAdopcionHero"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="match_parent"
     android:outlineAmbientShadowColor="@color/primary_dark"
     android:outlineSpotShadowColor="@color/primary_dark"
     app:cardBackgroundColor="@color/nav_surface"
@@ -16,13 +16,14 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:orientation="vertical">
 
         <FrameLayout
             android:id="@+id/containerImagenAnimal"
             android:layout_width="match_parent"
-            android:layout_height="180dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackground">
@@ -34,20 +35,34 @@
                 android:contentDescription="@string/adopcion_ux_cd_foto_animal"
                 android:scaleType="centerCrop" />
 
-            <TextView
-                android:id="@+id/tvBadgeEspecie"
+            <LinearLayout
+                android:id="@+id/badgeEstadoRecuperado"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|start"
-                android:layout_margin="10dp"
+                android:layout_margin="12dp"
                 android:background="@drawable/bg_badge_especie_overlay"
-                android:fontFamily="@font/nunito_bold"
-                android:includeFontPadding="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
                 android:paddingHorizontal="10dp"
-                android:paddingVertical="4dp"
-                android:textColor="@color/white"
-                android:textSize="11sp"
-                tools:text="Perro · #ADOP-0018" />
+                android:paddingVertical="5dp">
+
+                <View
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:background="@drawable/bg_dot_recuperado" />
+
+                <TextView
+                    android:id="@+id/tvBadgeEstado"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="@font/nunito_bold"
+                    android:includeFontPadding="false"
+                    android:text="@string/adopcion_ux_badge_recuperado"
+                    android:textColor="@color/white"
+                    android:textSize="11sp" />
+            </LinearLayout>
         </FrameLayout>
 
         <LinearLayout
@@ -80,15 +95,14 @@
                     tools:text="Bruno" />
 
                 <TextView
-                    android:id="@+id/tvEdad"
+                    android:id="@+id/tvSede"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:fontFamily="@font/nunito"
+                    android:fontFamily="@font/nunito_bold"
+                    android:text="@string/adopcion_ux_sede_cba"
                     android:textColor="@color/text_secondary"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    tools:text="2 años" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <HorizontalScrollView
@@ -103,7 +117,7 @@
                     android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/tvChipSexo"
+                        android:id="@+id/tvChipRaza"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
@@ -114,15 +128,26 @@
                         android:paddingVertical="4dp"
                         android:textColor="@color/text_primary"
                         android:textSize="11sp"
-                        android:visibility="gone"
-                        tools:text="Macho"
-                        tools:visibility="visible" />
+                        tools:text="Beagle" />
 
                     <TextView
-                        android:id="@+id/tvChipVacunado"
+                        android:id="@+id/tvChipEdad"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_chip_adopcion_neutral"
+                        android:fontFamily="@font/nunito_bold"
+                        android:includeFontPadding="false"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="4dp"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp"
+                        tools:text="2 años" />
+
+                    <TextView
+                        android:id="@+id/tvChipEstadoMedico"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:background="@drawable/bg_chip_adopcion_salud"
                         android:fontFamily="@font/nunito_bold"
                         android:includeFontPadding="false"
@@ -130,39 +155,7 @@
                         android:paddingVertical="4dp"
                         android:text="@string/adopcion_ux_chip_vacunado"
                         android:textColor="@color/radix_grass_text"
-                        android:textSize="11sp"
-                        android:visibility="gone"
-                        tools:visibility="visible" />
-
-                    <TextView
-                        android:id="@+id/tvChipEsterilizado"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
-                        android:background="@drawable/bg_chip_adopcion_salud"
-                        android:fontFamily="@font/nunito_bold"
-                        android:includeFontPadding="false"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
-                        android:text="@string/adopcion_ux_chip_esterilizado"
-                        android:textColor="@color/radix_grass_text"
-                        android:textSize="11sp"
-                        android:visibility="gone"
-                        tools:visibility="visible" />
-
-                    <TextView
-                        android:id="@+id/tvChipFallback"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_chip_adopcion_neutral"
-                        android:fontFamily="@font/nunito_bold"
-                        android:includeFontPadding="false"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp"
-                        android:visibility="gone"
-                        tools:text="Mestizo" />
+                        android:textSize="11sp" />
                 </LinearLayout>
             </HorizontalScrollView>
 

@@ -110,6 +110,18 @@ object AdopcionSolicitudesHelper {
         snackbar.show()
     }
 
+    fun registrarSolicitudLocal(activity: Activity, animal: AnimalCompania) {
+        marcarSolicitado(activity, animal.idAnimal)
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.adopcion_ux_confirmacion_titulo)
+            .setMessage(R.string.adopcion_ux_confirmacion_mensaje)
+            .setCancelable(true)
+            .setPositiveButton(R.string.adopcion_ux_confirmacion_entendido) { dialog, _ ->
+                dialog.dismiss()
+            }
+            .show()
+    }
+
     fun mostrarDetalleAnimal(
         activity: Activity,
         animal: AnimalCompania,

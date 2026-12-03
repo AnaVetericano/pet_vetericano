@@ -2,10 +2,17 @@ package com.example.petvetericano.ui.reporte
 
 import android.app.Dialog
 import android.content.Context
+import android.graphics.drawable.Drawable
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
+import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AlertDialog
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.DataSource
+import com.bumptech.glide.load.engine.GlideException
+import com.bumptech.glide.request.RequestListener
+import com.bumptech.glide.request.target.Target
 import com.example.petvetericano.R
 import com.example.petvetericano.databinding.DialogPosibleDuplicadoCiudadanoBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -15,6 +22,11 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
  * cercano y visualmente similar, mostrando su fotografia cuando el backend la devuelve.
  */
 object DialogoDuplicadoCiudadanoHelper {
+
+    private const val TAG = "DuplicadosDINOv2"
+
+    @VisibleForTesting
+    internal var ultimoVisorDialog: Dialog? = null
 
     fun mostrar(
         context: Context,
@@ -35,21 +47,53 @@ object DialogoDuplicadoCiudadanoHelper {
         if (!urlSegura.isNullOrBlank()) {
             binding.cardFotoAutorizada.visibility = View.VISIBLE
             binding.layoutFotoPrivada.visibility = View.GONE
+            binding.pbCargandoFotoPreview.visibility = View.VISIBLE
+            binding.tvErrorFotoPreview.visibility = View.GONE
             Glide.with(context)
                 .load(urlSegura)
                 .fitCenter()
                 .placeholder(R.color.chip_bg_neutral)
                 .error(R.color.chip_bg_neutral)
+                .listener(object : RequestListener<Drawable> {
+                    override fun onLoadFailed(
+                        e: GlideException?,
+                        model: Any?,
+                        target: Target<Drawable>,
+                        isFirstResource: Boolean
+                    ): Boolean {
+                        Log.w(TAG, "Error cargando miniatura duplicado: ${e?.message}", e)
+                        binding.pbCargandoFotoPreview.visibility = View.GONE
+                        binding.tvErrorFotoPreview.visibility = View.VISIBLE
+                        return false
+                    }
+
+                    override fun onResourceReady(
+                        resource: Drawable,
+                        model: Any,
+                        target: Target<Drawable>?,
+                        dataSource: DataSource,
+                        isFirstResource: Boolean
+                    ): Boolean {
+                        binding.pbCargandoFotoPreview.visibility = View.GONE
+                        binding.tvErrorFotoPreview.visibility = View.GONE
+                        return false
+                    }
+                })
                 .into(binding.ivFotoAutorizada)
             binding.cardFotoAutorizada.setOnClickListener {
                 if (visorFotoDialog?.isShowing == true) return@setOnClickListener
                 visorFotoDialog = VisorFotoDuplicadoHelper.mostrar(context, urlSegura) {
                     visorFotoDialog = null
+                    ultimoVisorDialog = null
+                }.also {
+                    ultimoVisorDialog = it
                 }
             }
         } else {
             binding.cardFotoAutorizada.setOnClickListener(null)
             binding.cardFotoAutorizada.visibility = View.GONE
+            binding.pbCargandoFotoPreview.visibility = View.GONE
+            binding.tvErrorFotoPreview.visibility = View.GONE
             binding.layoutFotoPrivada.visibility = View.VISIBLE
         }
 
@@ -121,10 +165,12 @@ object DialogoDuplicadoCiudadanoHelper {
         }
 
         dialog.setOnDismissListener {
+            Glide.with(context).clear(binding.ivFotoAutorizada)
             if (visorFotoDialog?.isShowing == true) {
                 visorFotoDialog?.dismiss()
             }
             visorFotoDialog = null
+            ultimoVisorDialog = null
         }
 
         dialog.show()

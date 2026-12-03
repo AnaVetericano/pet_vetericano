@@ -174,6 +174,10 @@ class ReporteSyncWorker(
 
         val urlsRemotas = listaEvidencias.mapNotNull { it.urlRemota?.trim() }.filter { it.isNotEmpty() }
         val fotosAutorizadas = DuplicadoCiudadanoPolicy.construirFotosAutorizadasParaEnvio(listaEvidencias)
+        Log.i(
+            TAG,
+            "Enviando petición idLocal=$idLocal: fotos=${urlsRemotas.size}, fotosAutorizadas=${fotosAutorizadas?.size ?: 0}"
+        )
         val peticionRequest = confirmarpeticion(
             id_tipo = reporte.idTipo,
             id_estado = 1,

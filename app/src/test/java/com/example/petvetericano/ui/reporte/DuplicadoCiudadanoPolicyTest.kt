@@ -252,4 +252,51 @@ class DuplicadoCiudadanoPolicyTest {
         assertEquals("muy_cerca", alerta.cercania)
         assertTrue(alerta.advertenciaMetricaVisual!!.contains("no disponible", ignoreCase = true))
     }
+
+    @Test
+    fun multiplesCandidatos_seleccionaCandidatoConFotoAutorizadaYRespetaPrivacidad() {
+        val rawJson = """
+            {
+                "advertencia_duplicado": true,
+                "posible_duplicado": true,
+                "total_candidatos": 2,
+                "mensaje": "Se encontraron reportes similares.",
+                "posibles_duplicados": [
+                    {
+                        "coincidencia_texto": false,
+                        "coincidencia_gps": true,
+                        "cercania": "muy_cerca",
+                        "similitud": "no_disponible",
+                        "foto": "https://res.cloudinary.com/demo/image/upload/sin_permiso.jpg",
+                        "tiene_fotografia": false,
+                        "coincidencia_imagen": true,
+                        "porcentaje_similitud_visual": 88.0,
+                        "similitud_visual": "alta"
+                    },
+                    {
+                        "coincidencia_texto": false,
+                        "coincidencia_gps": true,
+                        "cercania": "cerca",
+                        "similitud": "no_disponible",
+                        "foto": "https://res.cloudinary.com/demo/image/upload/e_blur_faces/c_limit,w_1280,h_1280,q_auto,f_auto/v1/con_permiso.jpg",
+                        "tiene_fotografia": true,
+                        "coincidencia_imagen": true,
+                        "porcentaje_similitud_visual": 83.5,
+                        "similitud_visual": "alta"
+                    }
+                ]
+            }
+        """.trimIndent()
+
+        val response = gson.fromJson(rawJson, DetectarDuplicadosCiudadanoResponse::class.java)
+        val alerta = DuplicadoCiudadanoPolicy.extraerAlertaVisual(response)
+
+        assertNotNull(alerta)
+        assertEquals(
+            "https://res.cloudinary.com/demo/image/upload/e_blur_faces/c_limit,w_1280,h_1280,q_auto,f_auto/v1/con_permiso.jpg",
+            alerta!!.fotoAutorizadaUrl
+        )
+        assertEquals(83.5, alerta.porcentajeSimilitudVisual!!, 0.001)
+        assertEquals("cerca", alerta.cercania)
+    }
 }

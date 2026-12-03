@@ -34,7 +34,13 @@ object DuplicadoCiudadanoPolicy {
      */
     fun extraerAlertaVisual(response: DetectarDuplicadosCiudadanoResponse?): AlertaDuplicadoUiModel? {
         if (response == null || !response.posible_duplicado) return null
-        val candidato = response.posibles_duplicados.firstOrNull() ?: return null
+        val candidatos = response.posibles_duplicados
+        if (candidatos.isEmpty()) return null
+        val candidato = candidatos.firstOrNull {
+            it.coincidencia_imagen == true && obtenerUrlFotoAutorizada(it) != null
+        } ?: candidatos.firstOrNull {
+            obtenerUrlFotoAutorizada(it) != null
+        } ?: candidatos.first()
         val fotoSegura = obtenerUrlFotoAutorizada(candidato)
 
         return AlertaDuplicadoUiModel(

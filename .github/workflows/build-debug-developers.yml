@@ -1,9 +1,9 @@
-name: Build APK Debug (Froshi)
+name: Build APK Debug (Developers)
 
 on:
   push:
     branches:
-      - Froshi
+      - Developers
   workflow_dispatch:
 
 concurrency:
@@ -11,7 +11,8 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  # write: necesario para publicar el APK en GitHub Releases
+  contents: write
 
 jobs:
   build-debug:
@@ -58,3 +59,31 @@ jobs:
 
       - name: Ejecutar tests unitarios (Debug)
         run: ./gradlew testDebugUnitTest --stacktrace
+
+      # Solo si compila y pasan los tests. El QR de la web apunta a un enlace fijo que siempre
+      # entrega el APK más reciente:
+      # https://github.com/AnaVetericano/pet_vetericano/releases/latest/download/vetericano.apk
+      - name: Publicar APK como última versión (GitHub Releases)
+        if: github.ref == 'refs/heads/Developers'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk vetericano.apk
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" vetericano.apk \
+            --target "$GITHUB_SHA" \
+            --title "Vetericano build ${{ github.run_number }}" \
+            --notes "APK de desarrollo compilado automáticamente desde Developers (commit ${GITHUB_SHA::7})." \
+            --latest
+
+      - name: Conservar solo las últimas 5 versiones publicadas
+        if: github.ref == 'refs/heads/Developers'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Solo toca Releases automáticos (tag build-N); los demás Releases no se borran.
+          gh release list --limit 100 --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | startswith("build-"))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' |
+          while read -r tag; do
+            [ -n "$tag" ] && gh release delete "$tag" --yes --cleanup-tag
+          done

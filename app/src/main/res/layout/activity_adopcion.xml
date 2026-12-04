@@ -8,41 +8,125 @@
     android:orientation="vertical"
     tools:context=".Adopcion">
 
-    <!-- Header Elegante -->
-    <RelativeLayout
+    <!-- Encabezado tab fija (coherente con MisReportes) -->
+    <LinearLayout
+        android:id="@+id/layoutHeaderAdopciones"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/card_background"
-        android:elevation="2dp"
-        android:outlineSpotShadowColor="@color/primary_dark"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="12dp"
-        tools:targetApi="p">
+        android:orientation="vertical">
 
-        <ImageButton
-            android:id="@+id/btnAtras"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_alignParentStart="true"
-            android:layout_centerVertical="true"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/cd_regresar"
-            android:src="@drawable/outline_arrow_back_ios_24"
-            app:tint="@color/blue" />
-
-        <TextView
-            android:id="@+id/tvTituloAdopciones"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_centerInParent="true"
-            android:fontFamily="@font/nunito_display"
-            android:letterSpacing="0.04"
-            android:text="@string/lbl_adopciones"
-            android:textColor="@color/blue"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="12dp">
 
-    </RelativeLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvTituloAdopciones"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito_display"
+                    android:text="@string/nav_adopciones"
+                    android:textColor="@color/text_primary"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvSubtituloAdopciones"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="@font/nunito"
+                    android:text="@string/adopcion_ux_subtitulo_pantalla"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvContadorAdopciones"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_rounded_badge"
+                android:backgroundTint="@color/primary_light"
+                android:fontFamily="@font/nunito_bold"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:textColor="@color/primary"
+                android:textSize="12sp"
+                android:visibility="gone"
+                tools:text="4"
+                tools:visibility="visible" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/card_stroke" />
+    </LinearLayout>
+
+    <!-- Barra de búsqueda -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="6dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_search_field"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_search"
+                app:tint="@color/text_muted" />
+
+            <EditText
+                android:id="@+id/etBuscarAdopcion"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:fontFamily="@font/nunito"
+                android:hint="@string/adopcion_ux_buscar_hint"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_muted"
+                android:textSize="13sp" />
+
+            <ImageButton
+                android:id="@+id/btnLimpiarBusqueda"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/adopcion_ux_cd_limpiar_busqueda"
+                android:padding="6dp"
+                android:src="@drawable/ic_close_small"
+                android:visibility="gone"
+                app:tint="@color/text_muted" />
+        </LinearLayout>
+    </LinearLayout>
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefreshAdopciones"
@@ -63,17 +147,21 @@
                 android:layout_height="match_parent"
                 android:clipChildren="false"
                 android:clipToPadding="false"
-                android:padding="16dp" />
+                android:paddingHorizontal="16dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="16dp"
+                tools:itemCount="3"
+                tools:listitem="@layout/item_adopcion_hero" />
 
-            <!-- Mensaje cuando no hay adopciones -->
+            <!-- Mensaje cuando no hay adopciones o coincidencias -->
             <TextView
                 android:id="@+id/tvSinAdopciones"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|center_horizontal"
                 android:layout_marginTop="48dp"
-                android:paddingHorizontal="24dp"
                 android:fontFamily="@font/nunito"
+                android:paddingHorizontal="24dp"
                 android:text="@string/lbl_no_hay_adopciones_disponibles_por"
                 android:textAlignment="center"
                 android:textColor="@color/text_muted"
@@ -86,10 +174,16 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:indeterminateTint="@color/blue"
+                android:indeterminateTint="@color/primary"
                 android:visibility="gone" />
 
         </FrameLayout>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+    <include
+        android:id="@+id/bottomNavCiudadano"
+        layout="@layout/layout_bottom_nav_ciudadano"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
 
 </LinearLayout>

@@ -162,7 +162,8 @@ data class confirmarpeticion(
     val latitud: Double,
     val longitud: Double,
     val foto : String?,
-    val fotos: List<String>? = null
+    val fotos: List<String>? = null,
+    val fotos_autorizadas_duplicados: List<String>? = null
 )
 
 data class DetectarDuplicadosCiudadanoRequest(
@@ -244,6 +245,17 @@ data class JuridicoResponse(
 )
 
 // --- Adopciones ---
+data class HistoriaClinicaResumenResponse(
+    val especie: String? = null,
+    val sexo: String? = null,
+    val edad: String? = null,
+    val vacunado: Boolean? = null,
+    val vacunas: String? = null,
+    val esterilizado: Boolean? = null,
+    @SerializedName("estado_reproductivo") val estadoReproductivo: String? = null,
+    val diagnostico: String? = null
+)
+
 data class AdopcionAnimalResponse(
     val id: Int = 0,
     val nombre: String? = null,
@@ -254,7 +266,19 @@ data class AdopcionAnimalResponse(
     val disponible: Boolean? = null,
     @SerializedName("disponible_adopcion") val disponibleAdopcion: Boolean? = null,
     val fecha: String? = null,
-    @SerializedName("fecha_creacion") val fechaCreacion: String? = null
+    @SerializedName("fecha_creacion") val fechaCreacion: String? = null,
+    val sede: String? = null,
+    val especie: String? = null,
+    val sexo: String? = null,
+    val edad: String? = null,
+    val esterilizado: Boolean? = null,
+    val vacunado: Boolean? = null,
+    val vacunas: String? = null,
+    @SerializedName("estado_reproductivo") val estadoReproductivo: String? = null,
+    val diagnostico: String? = null,
+    @SerializedName("historia_clinica") val historiaClinica: HistoriaClinicaResumenResponse? = null,
+    @SerializedName("evaluacion_medica") val evaluacionMedica: HistoriaClinicaResumenResponse? = null,
+    @SerializedName("ya_solicitado") val yaSolicitado: Boolean? = null
 ) {
     /**
      * Compatible tanto con el contrato real de `/api/adopciones/` (`estado = "Disponible"`)
@@ -272,6 +296,17 @@ data class AdopcionAnimalResponse(
                 estadoNorm == "apto para adopcion"
         }
 }
+
+data class SolicitarAdopcionRequest(
+    val mensaje: String? = null
+)
+
+data class SolicitarAdopcionResponse(
+    val mensaje: String? = null,
+    @SerializedName("id_solicitud") val idSolicitud: Int? = null,
+    val animal: Int? = null,
+    @SerializedName("ya_solicitado") val yaSolicitado: Boolean? = null
+)
 
 // peticion
 data class Petition(

@@ -23,7 +23,7 @@ import com.example.petvetericano.databinding.LayoutBottomNavVeterinarioBinding
 
 object BottomNavHelper {
 
-    enum class CiudadanoTab { INICIO, REPORTES, EVENTOS, PERFIL }
+    enum class CiudadanoTab { INICIO, REPORTES, ADOPCIONES, PERFIL }
 
     enum class VeterinarioTab { INICIO, PETICIONES, MALETIN, PERFIL }
 
@@ -89,7 +89,7 @@ object BottomNavHelper {
     private fun claseCiudadano(tab: CiudadanoTab): Class<out Activity> = when (tab) {
         CiudadanoTab.INICIO -> bienvenida::class.java
         CiudadanoTab.REPORTES -> MisReportesActivity::class.java
-        CiudadanoTab.EVENTOS -> Eventos::class.java
+        CiudadanoTab.ADOPCIONES -> Adopcion::class.java
         CiudadanoTab.PERFIL -> editar_perfil::class.java
     }
 
@@ -194,11 +194,11 @@ object BottomNavHelper {
         )
         aplicarEstadoTab(
             activity,
-            binding.navItemEventos,
-            binding.navPillEventos,
-            binding.ivNavEventos,
-            binding.tvNavEventos,
-            activeTab == CiudadanoTab.EVENTOS
+            binding.navItemAdopciones,
+            binding.navPillAdopciones,
+            binding.ivNavAdopciones,
+            binding.tvNavAdopciones,
+            activeTab == CiudadanoTab.ADOPCIONES
         )
         aplicarEstadoTab(
             activity,
@@ -229,12 +229,12 @@ object BottomNavHelper {
             }
         }
 
-        binding.navItemEventos.setOnClickListener {
-            if (activeTab == CiudadanoTab.EVENTOS) {
+        binding.navItemAdopciones.setOnClickListener {
+            if (activeTab == CiudadanoTab.ADOPCIONES) {
                 onReselectCurrent?.invoke()
             } else {
                 ejecutarNavegacion(onBeforeNavigate) {
-                    navegarACiudadano(activity, CiudadanoTab.EVENTOS)
+                    navegarACiudadano(activity, CiudadanoTab.ADOPCIONES)
                 }
             }
         }

@@ -187,41 +187,44 @@ class AdopcionHeroAdapter(
         }
     }
 
-    private fun cargarImagenAnimal(imageView: ImageView, rawUrl: String?) {
-        val context = imageView.context
-        val valor = rawUrl?.trim().orEmpty()
-        if (valor.isEmpty()) {
-            try {
-                Glide.with(context).clear(imageView)
-            } catch (_: Exception) {
-            }
-            imageView.setImageResource(R.drawable.ic_adopcion_sin_foto)
-            return
-        }
-
-        try {
-            if (valor.startsWith("data:image", ignoreCase = true)) {
-                val base64Part = valor.substringAfter("base64,", "")
-                if (base64Part.isNotEmpty()) {
-                    val bytes = Base64.decode(base64Part, Base64.DEFAULT)
-                    Glide.with(context)
-                        .load(bytes)
-                        .placeholder(R.drawable.ic_adopcion_sin_foto)
-                        .error(R.drawable.ic_adopcion_sin_foto)
-                        .centerCrop()
-                        .into(imageView)
-                    return
+    companion object {
+        /** Carga la foto del animal (URL o Data URI) con el marcador gris de "sin foto". Compartido con el carrusel compacto. */
+        internal fun cargarImagenAnimal(imageView: ImageView, rawUrl: String?) {
+            val context = imageView.context
+            val valor = rawUrl?.trim().orEmpty()
+            if (valor.isEmpty()) {
+                try {
+                    Glide.with(context).clear(imageView)
+                } catch (_: Exception) {
                 }
+                imageView.setImageResource(R.drawable.ic_adopcion_sin_foto)
+                return
             }
 
-            Glide.with(context)
-                .load(valor)
-                .placeholder(R.drawable.ic_adopcion_sin_foto)
-                .error(R.drawable.ic_adopcion_sin_foto)
-                .centerCrop()
-                .into(imageView)
-        } catch (_: Exception) {
-            imageView.setImageResource(R.drawable.ic_adopcion_sin_foto)
+            try {
+                if (valor.startsWith("data:image", ignoreCase = true)) {
+                    val base64Part = valor.substringAfter("base64,", "")
+                    if (base64Part.isNotEmpty()) {
+                        val bytes = Base64.decode(base64Part, Base64.DEFAULT)
+                        Glide.with(context)
+                            .load(bytes)
+                            .placeholder(R.drawable.ic_adopcion_sin_foto)
+                            .error(R.drawable.ic_adopcion_sin_foto)
+                            .centerCrop()
+                            .into(imageView)
+                        return
+                    }
+                }
+
+                Glide.with(context)
+                    .load(valor)
+                    .placeholder(R.drawable.ic_adopcion_sin_foto)
+                    .error(R.drawable.ic_adopcion_sin_foto)
+                    .centerCrop()
+                    .into(imageView)
+            } catch (_: Exception) {
+                imageView.setImageResource(R.drawable.ic_adopcion_sin_foto)
+            }
         }
     }
 }

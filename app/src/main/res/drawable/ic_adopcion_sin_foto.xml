@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Marcador gris para animales en adopción sin fotografía (adapta a modo claro/oscuro vía text_muted). -->
+<!-- Marcador gris "sin foto" para animales en adopción: perro de orejas caídas (adapta a modo claro/oscuro vía text_muted). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="64dp"
     android:height="64dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Cabeza -->
+    <!-- Frente -->
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M7,9.5c0,-2.8 2.2,-5 5,-5s5,2.2 5,5v3.5c0,3.3 -2.2,6 -5,6s-5,-2.7 -5,-6Z"
+        android:pathData="M8.5,6.2C9.5,5.4 10.7,5 12,5s2.5,0.4 3.5,1.2"
         android:strokeColor="@color/text_muted"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
@@ -16,7 +16,7 @@
     <!-- Oreja izquierda -->
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M7.3,7.6C6,6.6 4,6.9 3.4,8.8c-0.6,1.9 0.2,4.1 1.8,4.5c1,0.2 1.6,-0.4 1.8,-1.2"
+        android:pathData="M8.5,6.2C6.9,5.6 5,6.2 4.4,8.2L3.6,12.6c-0.3,1.6 0.6,2.9 1.9,2.9c0.9,0 1.4,-0.6 1.6,-1.4"
         android:strokeColor="@color/text_muted"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
@@ -24,7 +24,23 @@
     <!-- Oreja derecha -->
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M16.7,7.6C18,6.6 20,6.9 20.6,8.8c0.6,1.9 -0.2,4.1 -1.8,4.5c-1,0.2 -1.6,-0.4 -1.8,-1.2"
+        android:pathData="M15.5,6.2C17.1,5.6 19,6.2 19.6,8.2L20.4,12.6c0.3,1.6 -0.6,2.9 -1.9,2.9c-0.9,0 -1.4,-0.6 -1.6,-1.4"
+        android:strokeColor="@color/text_muted"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <!-- Contorno de la cara -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M8.5,6.2C7.6,7.2 7.1,8.6 7.1,10.2v3.9C7.4,17.2 9.5,19.5 12,19.5s4.6,-2.3 4.9,-5.4v-3.9c0,-1.6 -0.5,-3 -1.4,-4"
+        android:strokeColor="@color/text_muted"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <!-- Boca -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M12,15.9v0.8M10.5,16.5c0.35,0.6 1.5,0.75 1.5,0.2c0,0.55 1.15,0.4 1.5,-0.2"
         android:strokeColor="@color/text_muted"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
@@ -32,12 +48,12 @@
     <!-- Ojos -->
     <path
         android:fillColor="@color/text_muted"
-        android:pathData="M10,11m-0.9,0a0.9,0.9 0,1 1,1.8 0a0.9,0.9 0,1 1,-1.8 0" />
+        android:pathData="M9.1,11a0.9,0.9 0,1 0,1.8 0a0.9,0.9 0,1 0,-1.8 0z" />
     <path
         android:fillColor="@color/text_muted"
-        android:pathData="M14,11m-0.9,0a0.9,0.9 0,1 1,1.8 0a0.9,0.9 0,1 1,-1.8 0" />
+        android:pathData="M13.1,11a0.9,0.9 0,1 0,1.8 0a0.9,0.9 0,1 0,-1.8 0z" />
     <!-- Nariz -->
     <path
         android:fillColor="@color/text_muted"
-        android:pathData="M10.6,14.4h2.8c0.3,0 0.5,0.4 0.3,0.6l-1.4,1.3c-0.2,0.2 -0.4,0.2 -0.6,0l-1.4,-1.3c-0.2,-0.2 0,-0.6 0.3,-0.6Z" />
+        android:pathData="M10.85,14.1h2.3c0.35,0 0.55,0.4 0.3,0.65l-1.15,1.05c-0.17,0.15 -0.43,0.15 -0.6,0l-1.15,-1.05c-0.25,-0.25 -0.05,-0.65 0.3,-0.65z" />
 </vector>

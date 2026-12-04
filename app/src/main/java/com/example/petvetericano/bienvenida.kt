@@ -5,12 +5,15 @@ import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContracts
 import com.example.petvetericano.offline.AvisoNotificacionesHelper
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.example.petvetericano.databinding.ActivityBienvenidaBinding
 import com.example.petvetericano.network.RetrofitClient
 import com.example.petvetericano.notificaciones.ContadorNotificacionesEnVivo
@@ -20,12 +23,29 @@ import kotlinx.coroutines.launch
 
 class bienvenida : AppCompatActivity() {
 
+    private companion object {
+        /** Solo las 4 adopciones más recientes (cuadrícula 2x2); el resto se ve en "Ver todos". */
+        const val MAX_ADOPCIONES_HOME = 4
+    }
+
     private lateinit var binding: ActivityBienvenidaBinding
     private var avisoNotificacionesEvaluado = false
+    private var adopcionesHomeCargadas = false
 
     private val requestNotificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { _ -> }
+
+    private val adopcionesHomeAdapter by lazy {
+        AdopcionCompactaAdapter(
+            onVerDetalle = { animal, yaSolicitado ->
+                AdopcionSolicitudesHelper.mostrarDetalleAnimal(this, animal, yaSolicitado) {
+                    solicitarAdopcionDesdeHome(it)
+                }
+            },
+            onSolicitar = { animal -> solicitarAdopcionDesdeHome(animal) }
+        )
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,6 +54,7 @@ class bienvenida : AppCompatActivity() {
         setContentView(binding.root)
 
         BottomNavHelper.aplicarInsetSuperior(binding.layoutHeader)
+        configurarSombraEncabezado()
         configurarBotonModoOscuro()
         configurarBotonNotificaciones()
 
@@ -60,6 +81,8 @@ class bienvenida : AppCompatActivity() {
                 actualizarBadgeNotificaciones()
                 ContadorNotificacionesEnVivo.observar(this) { actualizarBadgeNotificaciones() }
                 configurarEventos()
+                configurarAdopcionesRecientes()
+                cargarAdopcionesHome()
                 evaluarAvisoNotificaciones(savedInstanceState)
             }
         } else {
@@ -123,6 +146,8 @@ class bienvenida : AppCompatActivity() {
             actualizarBadgeNotificaciones()
             ContadorNotificacionesEnVivo.observar(this@bienvenida) { actualizarBadgeNotificaciones() }
             configurarEventos()
+            configurarAdopcionesRecientes()
+            cargarAdopcionesHome()
             evaluarAvisoNotificaciones(savedInstanceState)
         }
     }
@@ -137,6 +162,8 @@ class bienvenida : AppCompatActivity() {
             RetrofitClient.authToken = token
             cargarDashboard()
             actualizarBadgeNotificaciones()
+            // Refresca disponibilidad y solicitudes hechas desde la pestaña Adopciones
+            if (adopcionesHomeCargadas) cargarAdopcionesHome(silencioso = true)
         }
     }
 
@@ -145,9 +172,62 @@ class bienvenida : AppCompatActivity() {
             val intent = Intent(this, reportar_peticion::class.java)
             startActivity(intent)
         }
-        binding.cardAdopcion.setOnClickListener {
+        binding.btnVerTodasAdopciones.setOnClickListener {
             BottomNavHelper.navegarACiudadano(this, BottomNavHelper.CiudadanoTab.ADOPCIONES)
         }
+    }
+
+    // ---------------- ADOPCIONES RECIENTES (CUADRÍCULA 2x2) ----------------
+
+    private fun configurarAdopcionesRecientes() {
+        if (binding.rvAdopcionesHome.adapter != null) return
+        // Cuadrícula fija: sin scroll lateral; el scroll vertical lo maneja la pantalla.
+        binding.rvAdopcionesHome.layoutManager =
+            GridLayoutManager(this, 2, RecyclerView.VERTICAL, false)
+        binding.rvAdopcionesHome.isNestedScrollingEnabled = false
+        binding.rvAdopcionesHome.adapter = adopcionesHomeAdapter
+    }
+
+    private fun cargarAdopcionesHome(silencioso: Boolean = false) {
+        if (!silencioso && adopcionesHomeAdapter.itemCount == 0) {
+            binding.progressAdopcionesHome.visibility = View.VISIBLE
+            binding.cardSinAdopcionesHome.visibility = View.GONE
+        }
+
+        lifecycleScope.launch {
+            try {
+                val respuesta = RetrofitClient.apiService.obtenerAnimalesAdopcion()
+                if (isFinishing || isDestroyed) return@launch
+
+                if (respuesta.isSuccessful) {
+                    val disponibles = Adopcion.mapearAnimalesDisponibles(
+                        respuesta.body().orEmpty()
+                    ).take(MAX_ADOPCIONES_HOME)
+                    val solicitados = AdopcionSolicitudesHelper.obtenerIdsSolicitados(this@bienvenida)
+                    adopcionesHomeAdapter.actualizarLista(disponibles, solicitados)
+                    binding.cardSinAdopcionesHome.visibility =
+                        if (disponibles.isEmpty()) View.VISIBLE else View.GONE
+                } else if (!silencioso && adopcionesHomeAdapter.itemCount == 0) {
+                    binding.cardSinAdopcionesHome.visibility = View.VISIBLE
+                }
+            } catch (e: Exception) {
+                Log.e("API_ADOPCIONES_HOME", "Error al cargar adopciones en inicio", e)
+                if (!silencioso && adopcionesHomeAdapter.itemCount == 0) {
+                    binding.cardSinAdopcionesHome.visibility = View.VISIBLE
+                }
+            } finally {
+                adopcionesHomeCargadas = true
+                if (!isFinishing && !isDestroyed) {
+                    binding.progressAdopcionesHome.visibility = View.GONE
+                }
+            }
+        }
+    }
+
+    private fun solicitarAdopcionDesdeHome(animal: AnimalCompania) {
+        if (adopcionesHomeAdapter.estaSolicitado(animal)) return
+        adopcionesHomeAdapter.marcarSolicitado(animal.idAnimal)
+        AdopcionSolicitudesHelper.registrarSolicitudLocal(this, animal)
     }
 
     private fun cargarDashboard() {
@@ -208,6 +288,25 @@ class bienvenida : AppCompatActivity() {
             AvisoNotificacionesHelper.mostrarAvisoSiCorresponde(this) {
                 requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
+        }
+    }
+
+    /** Sombra sutil + línea bajo el encabezado solo cuando el contenido pasa por debajo al hacer scroll. */
+    private fun configurarSombraEncabezado() {
+        val elevacion = 3f * resources.displayMetrics.density
+        var elevado = false
+        binding.scrollBienvenida.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+            val debeElevar = scrollY > 0
+            if (debeElevar == elevado) return@setOnScrollChangeListener
+            elevado = debeElevar
+            binding.layoutHeader.animate()
+                .translationZ(if (debeElevar) elevacion else 0f)
+                .setDuration(150)
+                .start()
+            binding.dividerHeader.animate()
+                .alpha(if (debeElevar) 1f else 0f)
+                .setDuration(150)
+                .start()
         }
     }
 

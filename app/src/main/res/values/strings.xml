@@ -874,6 +874,7 @@
     <!-- Rediseño Adopciones Ciudadano -->
     <string name="adopcion_ux_home_titulo">Adopción · Listos para un hogar</string>
     <string name="adopcion_ux_ver_todos">Ver todos</string>
+    <string name="adopcion_ux_detalle_compacto">%1$s · %2$s</string>
     <string name="adopcion_ux_solicitar">Solicitar adopción</string>
     <string name="adopcion_ux_enviando">Enviando solicitud…</string>
     <string name="adopcion_ux_solicitud_enviada">Solicitud enviada</string>

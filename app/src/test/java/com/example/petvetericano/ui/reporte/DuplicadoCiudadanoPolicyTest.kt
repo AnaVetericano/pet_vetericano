@@ -4,6 +4,7 @@ import com.example.petvetericano.models.CandidatoDuplicadoCiudadano
 import com.example.petvetericano.models.DetectarDuplicadosCiudadanoRequest
 import com.example.petvetericano.models.DetectarDuplicadosCiudadanoResponse
 import com.example.petvetericano.models.confirmarpeticion
+import com.example.petvetericano.offline.EvidenciaReporteItem
 import com.google.gson.GsonBuilder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -140,7 +141,7 @@ class DuplicadoCiudadanoPolicyTest {
     }
 
     @Test
-    fun confirmarPeticion_serializaSinCampoFotosAutorizadasDuplicados() {
+    fun confirmarPeticion_serializaFotosAutorizadasDuplicadosAutomaticamente() {
         val peticion = confirmarpeticion(
             id_tipo = 1,
             id_estado = 1,
@@ -151,12 +152,33 @@ class DuplicadoCiudadanoPolicyTest {
             latitud = 4.651234,
             longitud = -74.062345,
             foto = "https://res.cloudinary.com/demo/image/upload/foto1.jpg",
-            fotos = listOf("https://res.cloudinary.com/demo/image/upload/foto1.jpg")
+            fotos = listOf("https://res.cloudinary.com/demo/image/upload/foto1.jpg"),
+            fotos_autorizadas_duplicados = listOf("https://res.cloudinary.com/demo/image/upload/foto1.jpg")
         )
         val json = gson.toJson(peticion)
-        assertFalse(json.contains("fotos_autorizadas_duplicados"))
+        assertTrue(json.contains("\"fotos_autorizadas_duplicados\":[\"https://res.cloudinary.com/demo/image/upload/foto1.jpg\"]"))
         assertTrue(json.contains("\"foto\":\"https://res.cloudinary.com/demo/image/upload/foto1.jpg\""))
         assertTrue(json.contains("\"fotos\":[\"https://res.cloudinary.com/demo/image/upload/foto1.jpg\"]"))
+    }
+
+    @Test
+    fun construirFotosAutorizadasParaEnvio_filtraVideosYRutasLocalesSinConfirmacionExtra() {
+        val evidencias = listOf(
+            EvidenciaReporteItem("/local/v.mp4", esVideo = true, urlRemota = "https://res.cloudinary.com/demo/video/upload/v1.mp4"),
+            EvidenciaReporteItem("/local/f1.jpg", esVideo = false, urlRemota = "https://res.cloudinary.com/demo/image/upload/f1.jpg"),
+            EvidenciaReporteItem("/local/f1_dup.jpg", esVideo = false, urlRemota = "https://res.cloudinary.com/demo/image/upload/f1.jpg"),
+            EvidenciaReporteItem("/local/f2.jpg", esVideo = false, urlRemota = "/storage/emulated/0/f2.jpg"),
+            EvidenciaReporteItem("/local/f3.jpg", esVideo = false, urlRemota = null),
+            EvidenciaReporteItem("/local/f4.jpg", esVideo = false, urlRemota = "https://res.cloudinary.com/demo/image/upload/f4.jpg")
+        )
+        val resultado = DuplicadoCiudadanoPolicy.construirFotosAutorizadasParaEnvio(evidencias)
+        assertEquals(
+            listOf(
+                "https://res.cloudinary.com/demo/image/upload/f1.jpg",
+                "https://res.cloudinary.com/demo/image/upload/f4.jpg"
+            ),
+            resultado
+        )
     }
 
     @Test
@@ -229,5 +251,52 @@ class DuplicadoCiudadanoPolicyTest {
         assertEquals("no_disponible", alerta.similitudVisualLabel)
         assertEquals("muy_cerca", alerta.cercania)
         assertTrue(alerta.advertenciaMetricaVisual!!.contains("no disponible", ignoreCase = true))
+    }
+
+    @Test
+    fun multiplesCandidatos_seleccionaCandidatoConFotoAutorizadaYRespetaPrivacidad() {
+        val rawJson = """
+            {
+                "advertencia_duplicado": true,
+                "posible_duplicado": true,
+                "total_candidatos": 2,
+                "mensaje": "Se encontraron reportes similares.",
+                "posibles_duplicados": [
+                    {
+                        "coincidencia_texto": false,
+                        "coincidencia_gps": true,
+                        "cercania": "muy_cerca",
+                        "similitud": "no_disponible",
+                        "foto": "https://res.cloudinary.com/demo/image/upload/sin_permiso.jpg",
+                        "tiene_fotografia": false,
+                        "coincidencia_imagen": true,
+                        "porcentaje_similitud_visual": 88.0,
+                        "similitud_visual": "alta"
+                    },
+                    {
+                        "coincidencia_texto": false,
+                        "coincidencia_gps": true,
+                        "cercania": "cerca",
+                        "similitud": "no_disponible",
+                        "foto": "https://res.cloudinary.com/demo/image/upload/e_blur_faces/c_limit,w_1280,h_1280,q_auto,f_auto/v1/con_permiso.jpg",
+                        "tiene_fotografia": true,
+                        "coincidencia_imagen": true,
+                        "porcentaje_similitud_visual": 83.5,
+                        "similitud_visual": "alta"
+                    }
+                ]
+            }
+        """.trimIndent()
+
+        val response = gson.fromJson(rawJson, DetectarDuplicadosCiudadanoResponse::class.java)
+        val alerta = DuplicadoCiudadanoPolicy.extraerAlertaVisual(response)
+
+        assertNotNull(alerta)
+        assertEquals(
+            "https://res.cloudinary.com/demo/image/upload/e_blur_faces/c_limit,w_1280,h_1280,q_auto,f_auto/v1/con_permiso.jpg",
+            alerta!!.fotoAutorizadaUrl
+        )
+        assertEquals(83.5, alerta.porcentajeSimilitudVisual!!, 0.001)
+        assertEquals("cerca", alerta.cercania)
     }
 }

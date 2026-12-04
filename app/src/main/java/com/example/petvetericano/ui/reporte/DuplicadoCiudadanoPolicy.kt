@@ -2,6 +2,7 @@ package com.example.petvetericano.ui.reporte
 
 import com.example.petvetericano.models.CandidatoDuplicadoCiudadano
 import com.example.petvetericano.models.DetectarDuplicadosCiudadanoResponse
+import com.example.petvetericano.offline.EvidenciaReporteItem
 import kotlin.math.roundToInt
 
 /**
@@ -33,7 +34,13 @@ object DuplicadoCiudadanoPolicy {
      */
     fun extraerAlertaVisual(response: DetectarDuplicadosCiudadanoResponse?): AlertaDuplicadoUiModel? {
         if (response == null || !response.posible_duplicado) return null
-        val candidato = response.posibles_duplicados.firstOrNull() ?: return null
+        val candidatos = response.posibles_duplicados
+        if (candidatos.isEmpty()) return null
+        val candidato = candidatos.firstOrNull {
+            it.coincidencia_imagen == true && obtenerUrlFotoAutorizada(it) != null
+        } ?: candidatos.firstOrNull {
+            obtenerUrlFotoAutorizada(it) != null
+        } ?: candidatos.first()
         val fotoSegura = obtenerUrlFotoAutorizada(candidato)
 
         return AlertaDuplicadoUiModel(
@@ -75,5 +82,27 @@ object DuplicadoCiudadanoPolicy {
             val redondeado = (acotado * 10.0).roundToInt() / 10.0
             "$redondeado %"
         }
+    }
+
+    /**
+     * Construye `fotos_autorizadas_duplicados` automaticamente con las URLs HTTP(S) de imagenes
+     * ya subidas al enviar el reporte ciudadano, excluyendo videos y rutas locales.
+     */
+    fun construirFotosAutorizadasParaEnvio(
+        evidencias: List<EvidenciaReporteItem>
+    ): List<String>? {
+        val urlsFotos = evidencias
+            .asSequence()
+            .filter { !it.esVideo }
+            .mapNotNull { it.urlRemota?.trim() }
+            .filter { url ->
+                url.isNotEmpty() &&
+                    (url.startsWith("https://", ignoreCase = true) ||
+                        url.startsWith("http://", ignoreCase = true))
+            }
+            .distinct()
+            .take(5)
+            .toList()
+        return urlsFotos.takeIf { it.isNotEmpty() }
     }
 }

@@ -93,12 +93,37 @@
                 app:strokeWidth="1dp"
                 tools:visibility="visible">
 
-                <ImageView
-                    android:id="@+id/ivFotoAutorizada"
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="190dp"
-                    android:contentDescription="@null"
-                    android:scaleType="centerCrop" />
+                    android:layout_height="190dp">
+
+                    <ImageView
+                        android:id="@+id/ivFotoAutorizada"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:scaleType="fitCenter" />
+
+                    <ProgressBar
+                        android:id="@+id/pbCargandoFotoPreview"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_gravity="center"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/tvErrorFotoPreview"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:fontFamily="@font/nunito"
+                        android:gravity="center"
+                        android:padding="12dp"
+                        android:text="@string/duplicado_ciudadano_error_cargar_foto"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+                </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <!-- Aviso discreto cuando el backend no devuelve fotografia -->

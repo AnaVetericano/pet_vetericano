@@ -80,6 +80,7 @@ internal object VisorFotoDuplicadoHelper {
                     target: Target<Drawable>,
                     isFirstResource: Boolean
                 ): Boolean {
+                    android.util.Log.w("DuplicadosDINOv2", "Error cargando foto en visor completo: ${e?.message}", e)
                     binding.pbCargandoFoto.visibility = View.GONE
                     binding.layoutErrorCarga.visibility = View.VISIBLE
                     return false

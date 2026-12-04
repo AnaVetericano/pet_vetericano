@@ -42,9 +42,21 @@ android {
         noCompress += "tflite"
     }
 
+    // Llave de desarrollo compartida por el equipo: todas las compilaciones debug quedan con la
+    // misma firma (SHA-1 registrado en Firebase para Google Sign-In). No usar para Play Store.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("keystore/vetericano-debug.jks")
+            storePassword = "android"
+            keyAlias = "vetericanodebug"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         val productionApiUrl = "https://backendvetericano-production.up.railway.app/api/"
         debug {
+            signingConfig = signingConfigs.getByName("debug")
             // Por defecto apunta a Railway; para Django local usar -PVETERICANO_DEV_API_URL=http://127.0.0.1:8000/api/ (con `adb reverse tcp:8000 tcp:8000`) o http://10.0.2.2:8000/api/
             val devApiUrl = (project.findProperty("VETERICANO_DEV_API_URL") as? String)
                 ?.trim()

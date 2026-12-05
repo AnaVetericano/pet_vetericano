@@ -13,11 +13,13 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.petvetericano.MainActivity
+import com.example.petvetericano.MisSolicitudesAdopcionActivity
 import com.example.petvetericano.R
 import com.example.petvetericano.SharedPreferencesManager
 import com.example.petvetericano.databinding.ActivityNotificacionesBinding
 import com.example.petvetericano.inicio_sesion
 import com.example.petvetericano.models.NotificacionItem
+import com.example.petvetericano.models.NotificacionesMapper
 import com.example.petvetericano.realtime.CategoriaEventoWs
 import com.example.petvetericano.realtime.WebSocketRepository
 import com.google.android.material.snackbar.Snackbar
@@ -226,19 +228,23 @@ class NotificacionesActivity : AppCompatActivity() {
 
     private fun alTocarNotificacion(item: NotificacionItem) {
         val clave = item.clave?.trim().orEmpty()
-        if (item.leida || clave.isEmpty()) return
-        // Respuesta optimista; si falla se revierte.
-        reemplazar(item.copy(leida = true))
-        lifecycleScope.launch {
-            NotificacionesRepository.marcarLeida(this@NotificacionesActivity, clave)
-                .onSuccess { actualizado ->
-                    VetericanoMessagingService.cancelar(this@NotificacionesActivity, clave)
-                    if (actualizado.clave == clave) reemplazar(actualizado)
-                }
-                .onFailure {
-                    reemplazar(item)
-                    Snackbar.make(binding.root, R.string.notif_error_marcar, Snackbar.LENGTH_SHORT).show()
-                }
+        if (!item.leida && clave.isNotEmpty()) {
+            // Respuesta optimista; si falla se revierte.
+            reemplazar(item.copy(leida = true))
+            lifecycleScope.launch {
+                NotificacionesRepository.marcarLeida(this@NotificacionesActivity, clave)
+                    .onSuccess { actualizado ->
+                        VetericanoMessagingService.cancelar(this@NotificacionesActivity, clave)
+                        if (actualizado.clave == clave) reemplazar(actualizado)
+                    }
+                    .onFailure {
+                        reemplazar(item)
+                        Snackbar.make(binding.root, R.string.notif_error_marcar, Snackbar.LENGTH_SHORT).show()
+                    }
+            }
+        }
+        if (NotificacionesMapper.esNotificacionAdopcionSolicitudes(item)) {
+            startActivity(Intent(this, MisSolicitudesAdopcionActivity::class.java))
         }
     }
 

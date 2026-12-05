@@ -56,6 +56,7 @@
                 android:id="@+id/tvContadorAdopciones"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_rounded_badge"
                 android:backgroundTint="@color/primary_light"
                 android:fontFamily="@font/nunito_bold"
@@ -66,6 +67,35 @@
                 android:visibility="gone"
                 tools:text="4"
                 tools:visibility="visible" />
+
+            <LinearLayout
+                android:id="@+id/btnMisSolicitudes"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="40dp"
+                android:orientation="horizontal"
+                android:paddingStart="6dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito_bold"
+                    android:text="@string/adopcion_btn_mis_solicitudes"
+                    android:textColor="@color/primary"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="2dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/primary" />
+            </LinearLayout>
         </LinearLayout>
 
         <View

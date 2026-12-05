@@ -245,4 +245,69 @@ class AdopcionMappingTest {
         assertEquals(listOf("Toby", "Milo"), Adopcion.filtrarAnimales(mapeados, "", Adopcion.FiltroAdopcion.MACHO).map { it.nombre })
         assertEquals(listOf("Coco"), Adopcion.filtrarAnimales(mapeados, "", Adopcion.FiltroAdopcion.HEMBRA).map { it.nombre })
     }
+
+    @Test
+    fun adopcionResponse_mapeaImagenesNormalizadasMaxDosYRespaldoEnImagen() {
+        val base = "https://backendvetericano-production.up.railway.app/api/"
+        val jsonBackend = """
+            [
+                {
+                    "id": 60,
+                    "nombre": "Nala",
+                    "raza": "Mestizo",
+                    "descripcion": "Dos fotos y una extra ignorada.",
+                    "imagen": "/media/nala_1.jpg",
+                    "imagenes": ["   ", "/media/nala_1.jpg", "https://cdn.example.com/nala_2.jpg", "https://cdn.example.com/nala_3.jpg"],
+                    "estado": "Disponible",
+                    "publicacion_id": 105
+                },
+                {
+                    "id": 59,
+                    "nombre": "Simba",
+                    "raza": "Criollo",
+                    "descripcion": "Solo imagen principal.",
+                    "imagen": "simba.jpg",
+                    "imagenes": [],
+                    "estado": "Disponible",
+                    "publicacion_id": 104
+                },
+                {
+                    "id": 58,
+                    "nombre": "Kira",
+                    "raza": "Criollo",
+                    "descripcion": "Sin fotos.",
+                    "imagen": "",
+                    "imagenes": [" ", "null"],
+                    "estado": "Disponible"
+                }
+            ]
+        """.trimIndent()
+
+        val listType = object : TypeToken<List<AdopcionAnimalResponse>>() {}.type
+        val remotos: List<AdopcionAnimalResponse> = gson.fromJson(jsonBackend, listType)
+        assertEquals(105, remotos[0].publicacionId)
+        assertEquals(104, remotos[1].publicacionId)
+        assertNull(remotos[2].publicacionId)
+
+        val mapeados = Adopcion.mapearAnimalesDisponibles(remotos, apiBaseUrl = base)
+        assertEquals(3, mapeados.size)
+
+        val nala = mapeados[0]
+        assertEquals(
+            listOf(
+                "https://backendvetericano-production.up.railway.app/media/nala_1.jpg",
+                "https://cdn.example.com/nala_2.jpg"
+            ),
+            nala.imagenes
+        )
+
+        val simba = mapeados[1]
+        assertEquals(
+            listOf("https://backendvetericano-production.up.railway.app/media/simba.jpg"),
+            simba.imagenes
+        )
+
+        val kira = mapeados[2]
+        assertTrue(kira.imagenes.isEmpty())
+    }
 }

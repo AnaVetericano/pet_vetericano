@@ -299,9 +299,45 @@
                             android:autofillHints="phone"
                             android:digits="0123456789"
                             android:fontFamily="@font/nunito"
-                            android:imeOptions="actionDone"
+                            android:imeOptions="actionNext"
                             android:inputType="number"
                             android:maxLength="10"
+                            android:maxLines="1"
+                            android:singleLine="true"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- Campo Cédula -->
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilIdentificacion"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:hint="@string/hint_cedula_perfil"
+                        app:boxBackgroundColor="@color/input_background"
+                        app:boxBackgroundMode="outline"
+                        app:boxCornerRadiusBottomEnd="12dp"
+                        app:boxCornerRadiusBottomStart="12dp"
+                        app:boxCornerRadiusTopEnd="12dp"
+                        app:boxCornerRadiusTopStart="12dp"
+                        app:boxStrokeColor="@color/selector_input_stroke"
+                        app:boxStrokeWidth="1dp"
+                        app:boxStrokeWidthFocused="2dp"
+                        app:errorEnabled="true"
+                        app:hintTextColor="@color/primary"
+                        app:startIconDrawable="@drawable/id_card"
+                        app:startIconTint="@color/primary">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etIdentificacion"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:digits="0123456789"
+                            android:fontFamily="@font/nunito"
+                            android:imeOptions="actionDone"
+                            android:inputType="number"
+                            android:maxLength="20"
                             android:maxLines="1"
                             android:singleLine="true"
                             android:textColor="@color/text_primary"

@@ -212,6 +212,14 @@ object NotificacionesMapper {
         item.prioridad?.trim()?.equals("urgente", ignoreCase = true) == true ||
             item.tipo?.trim()?.equals("PETICION_URGENTE", ignoreCase = true) == true
 
+    fun esNotificacionAdopcionSolicitudes(item: NotificacionItem): Boolean {
+        val eventType = item.eventType?.trim()?.lowercase(Locale.ROOT).orEmpty()
+        val modulo = item.modulo?.trim()?.lowercase(Locale.ROOT).orEmpty()
+        return eventType == "adopcion.solicitud_rechazada" ||
+            eventType == "adopcion.publicacion_cerrada" ||
+            modulo == "adopciones"
+    }
+
     private fun primerNoVacio(vararg valores: String?): String? = valores.firstNotNullOfOrNull { limpio(it) }
 
     private fun limpio(valor: String?): String? = valor?.trim()?.takeIf { it.isNotEmpty() }

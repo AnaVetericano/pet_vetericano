@@ -148,18 +148,13 @@ class AdopcionHeroAdapter(
     override fun getItemCount(): Int = listaAnimales.size
 
     fun estaSolicitado(animal: AnimalCompania): Boolean {
-        return animal.yaSolicitado || (animal.idAnimal > 0 && solicitadosIds.contains(animal.idAnimal))
+        return animal.idAnimal > 0 && solicitadosIds.contains(animal.idAnimal)
     }
 
     fun actualizarLista(nuevaLista: List<AnimalCompania>, solicitadosPersistidos: Set<Int>) {
         listaAnimales = nuevaLista
         solicitadosIds.clear()
         solicitadosIds.addAll(solicitadosPersistidos)
-        nuevaLista.forEach { animal ->
-            if (animal.yaSolicitado && animal.idAnimal > 0) {
-                solicitadosIds.add(animal.idAnimal)
-            }
-        }
         notifyDataSetChanged()
     }
 

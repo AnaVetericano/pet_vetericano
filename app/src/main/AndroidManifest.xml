@@ -63,6 +63,10 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".MisSolicitudesAdopcionActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".editar_perfil"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

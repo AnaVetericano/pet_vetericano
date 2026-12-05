@@ -19,6 +19,8 @@ import com.example.petvetericano.network.RetrofitClient
 import com.example.petvetericano.notificaciones.ContadorNotificacionesEnVivo
 import com.example.petvetericano.notificaciones.NotificacionesActivity
 import com.example.petvetericano.notificaciones.NotificacionesRepository
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 class bienvenida : AppCompatActivity() {
@@ -196,14 +198,21 @@ class bienvenida : AppCompatActivity() {
 
         lifecycleScope.launch {
             try {
-                val respuesta = RetrofitClient.apiService.obtenerAnimalesAdopcion()
+                val (respuesta, solicitados) = coroutineScope {
+                    val adopcionesDeferred = async {
+                        RetrofitClient.apiService.obtenerAnimalesAdopcion()
+                    }
+                    val pendientesDeferred = async {
+                        AdopcionSolicitudesHelper.obtenerIdsSolicitudesPendientes(this@bienvenida)
+                    }
+                    Pair(adopcionesDeferred.await(), pendientesDeferred.await())
+                }
                 if (isFinishing || isDestroyed) return@launch
 
                 if (respuesta.isSuccessful) {
                     val disponibles = Adopcion.mapearAnimalesDisponibles(
                         respuesta.body().orEmpty()
                     ).take(MAX_ADOPCIONES_HOME)
-                    val solicitados = AdopcionSolicitudesHelper.obtenerIdsSolicitados(this@bienvenida)
                     adopcionesHomeAdapter.actualizarLista(disponibles, solicitados)
                     binding.cardSinAdopcionesHome.visibility =
                         if (disponibles.isEmpty()) View.VISIBLE else View.GONE
@@ -226,8 +235,9 @@ class bienvenida : AppCompatActivity() {
 
     private fun solicitarAdopcionDesdeHome(animal: AnimalCompania) {
         if (adopcionesHomeAdapter.estaSolicitado(animal)) return
-        adopcionesHomeAdapter.marcarSolicitado(animal.idAnimal)
-        AdopcionSolicitudesHelper.registrarSolicitudLocal(this, animal)
+        AdopcionSolicitudesHelper.iniciarSolicitud(this, animal) {
+            cargarAdopcionesHome(silencioso = true)
+        }
     }
 
     private fun cargarDashboard() {

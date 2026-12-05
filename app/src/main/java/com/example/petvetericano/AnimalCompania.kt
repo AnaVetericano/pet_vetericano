@@ -6,6 +6,7 @@ data class AnimalCompania(
     val raza: String = "Criollo",
     val descripcion: String,
     val urlImagen: String? = null,
+    val imagenes: List<String> = emptyList(),
     val urlYoutube: String? = null,
     val idAnimal: Int = 0,
     val especie: String = "",

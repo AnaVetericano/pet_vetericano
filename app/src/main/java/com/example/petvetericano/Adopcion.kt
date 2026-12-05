@@ -1,5 +1,6 @@
 package com.example.petvetericano
 
+import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -14,6 +15,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.petvetericano.databinding.ActivityAdopcionBinding
 import com.example.petvetericano.models.AdopcionAnimalResponse
 import com.example.petvetericano.network.RetrofitClient
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import java.text.Normalizer
 
@@ -180,12 +183,23 @@ class Adopcion : AppCompatActivity() {
                     val sedeResuelta = animal.sede?.trim()?.takeIf { it.isNotEmpty() }
                         ?: SEDE_DEFAULT_CBA
 
+                    val imagenPrincipal = normalizarUrlImagenAnimal(animal.imagen, apiBaseUrl)
+                    val imagenesNormalizadas = animal.imagenes.orEmpty()
+                        .mapNotNull { url ->
+                            normalizarUrlImagenAnimal(url, apiBaseUrl)
+                                ?.takeIf { it.isNotBlank() }
+                        }
+                        .distinct()
+                        .take(2)
+                        .ifEmpty { listOfNotNull(imagenPrincipal) }
+
                     AnimalCompania(
                         idFicha = "#ADOP-${animal.id.coerceAtLeast(0).toString().padStart(4, '0')}",
                         nombre = nombreLimpio,
                         raza = razaLimpia,
                         descripcion = descripcionLimpia,
-                        urlImagen = normalizarUrlImagenAnimal(animal.imagen, apiBaseUrl),
+                        urlImagen = imagenPrincipal ?: imagenesNormalizadas.firstOrNull(),
+                        imagenes = imagenesNormalizadas,
                         urlYoutube = null,
                         idAnimal = animal.id,
                         especie = especieResuelta,
@@ -229,6 +243,7 @@ class Adopcion : AppCompatActivity() {
     private lateinit var binding: ActivityAdopcionBinding
     private lateinit var adapter: AdopcionHeroAdapter
     private var catalogoCompleto: List<AnimalCompania> = emptyList()
+    private var idsSolicitudesPendientes: Set<Int> = emptySet()
     private var consultaActual: String = ""
     private var primeraCargaEnCurso = true
 
@@ -290,6 +305,10 @@ class Adopcion : AppCompatActivity() {
             cargarAdopciones(desdeSwipe = true)
         }
 
+        binding.btnMisSolicitudes.setOnClickListener {
+            startActivity(Intent(this, MisSolicitudesAdopcionActivity::class.java))
+        }
+
         configurarBuscador()
     }
 
@@ -312,8 +331,7 @@ class Adopcion : AppCompatActivity() {
 
     private fun aplicarFiltrosYMostrar() {
         val filtrados = filtrarAnimales(catalogoCompleto, consultaActual)
-        val solicitados = AdopcionSolicitudesHelper.obtenerIdsSolicitados(this)
-        adapter.actualizarLista(filtrados, solicitados)
+        adapter.actualizarLista(filtrados, idsSolicitudesPendientes)
 
         if (catalogoCompleto.isNotEmpty()) {
             binding.tvContadorAdopciones.text = filtrados.size.toString()
@@ -346,9 +364,18 @@ class Adopcion : AppCompatActivity() {
 
         lifecycleScope.launch {
             try {
-                val response = RetrofitClient.apiService.obtenerAnimalesAdopcion()
+                val (response, pendientes) = coroutineScope {
+                    val adopcionesDeferred = async {
+                        RetrofitClient.apiService.obtenerAnimalesAdopcion()
+                    }
+                    val pendientesDeferred = async {
+                        AdopcionSolicitudesHelper.obtenerIdsSolicitudesPendientes(this@Adopcion)
+                    }
+                    Pair(adopcionesDeferred.await(), pendientesDeferred.await())
+                }
                 if (isFinishing || isDestroyed) return@launch
 
+                idsSolicitudesPendientes = pendientes
                 if (response.isSuccessful) {
                     val animalesRemotos = response.body().orEmpty()
                     catalogoCompleto = mapearAnimalesDisponibles(animalesRemotos)
@@ -390,8 +417,9 @@ class Adopcion : AppCompatActivity() {
 
     private fun solicitarAdopcionDesdeLista(animal: AnimalCompania) {
         if (adapter.estaSolicitado(animal)) return
-        adapter.marcarSolicitado(animal.idAnimal)
-        AdopcionSolicitudesHelper.registrarSolicitudLocal(this, animal)
+        AdopcionSolicitudesHelper.iniciarSolicitud(this, animal) {
+            cargarAdopciones(desdeSwipe = false, silencioso = true)
+        }
     }
 }
 

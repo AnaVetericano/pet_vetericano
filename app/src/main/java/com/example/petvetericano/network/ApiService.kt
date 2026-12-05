@@ -10,6 +10,7 @@ import com.example.petvetericano.models.GoogleLoginRequest
 import com.example.petvetericano.models.IniciarPeticionResponse
 import com.example.petvetericano.models.LoginRequest
 import com.example.petvetericano.models.LoginResponse
+import com.example.petvetericano.models.MiSolicitudAdopcionResponse
 import com.example.petvetericano.models.SolicitarCodigoRegistroResponse
 import com.example.petvetericano.models.TipoPeticionResponse
 import com.example.petvetericano.models.UsuarioPerfilResponse
@@ -163,6 +164,9 @@ interface ApiService {
     // --- ADOPCIONES ---
     @GET("adopciones/")
     suspend fun obtenerAnimalesAdopcion(): Response<List<AdopcionAnimalResponse>>
+
+    @GET("adopciones/solicitudes/mias/")
+    suspend fun misSolicitudesAdopcion(): Response<List<MiSolicitudAdopcionResponse>>
 
     @POST("adopciones/{id}/solicitar/")
     suspend fun solicitarAdopcion(

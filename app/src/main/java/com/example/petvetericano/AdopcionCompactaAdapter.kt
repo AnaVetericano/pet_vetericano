@@ -69,7 +69,7 @@ class AdopcionCompactaAdapter(
     override fun getItemCount(): Int = listaAnimales.size
 
     fun estaSolicitado(animal: AnimalCompania): Boolean =
-        animal.yaSolicitado || (animal.idAnimal > 0 && solicitadosIds.contains(animal.idAnimal))
+        animal.idAnimal > 0 && solicitadosIds.contains(animal.idAnimal)
 
     fun actualizarLista(nuevaLista: List<AnimalCompania>, solicitadosPersistidos: Set<Int>) {
         listaAnimales = nuevaLista

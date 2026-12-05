@@ -913,4 +913,43 @@
     <string name="adopcion_ux_cd_foto_animal">Fotografía del animal disponible para adopción</string>
     <string name="adopcion_ux_cd_limpiar_busqueda">Limpiar búsqueda</string>
     <string name="adopcion_ux_cd_ver_todos">Ver todos los animales disponibles para adopción</string>
+
+    <!-- Flujo de solicitudes de adopción y pantalla Mis solicitudes -->
+    <string name="adopcion_solicitud_cargando_perfil">Cargando tus datos…</string>
+    <string name="adopcion_solicitud_enviando_dialogo">Enviando tu solicitud…</string>
+    <string name="adopcion_solicitud_confirmar_titulo">Confirma tus datos</string>
+    <string name="adopcion_solicitud_confirmar_datos_formato">Nombre: %1$s\nCédula: %2$s\nTeléfono: %3$s\nCorreo: %4$s\n\n%5$s</string>
+    <string name="adopcion_solicitud_confirmar_envio_texto">Estos datos se enviarán al Centro de Bienestar Animal para tu solicitud de adopción de %1$s.</string>
+    <string name="adopcion_solicitud_falta_dato">Falta</string>
+    <string name="adopcion_solicitud_completar_perfil_texto">Para solicitar una adopción debes completar tu perfil.</string>
+    <string name="adopcion_solicitud_btn_completar">Completar mis datos</string>
+    <string name="adopcion_solicitud_btn_enviar">Enviar solicitud</string>
+    <string name="adopcion_solicitud_btn_corregir">Corregir mis datos</string>
+    <string name="adopcion_solicitud_btn_cancelar">Cancelar</string>
+    <string name="adopcion_solicitud_ya_solicitada_titulo">Solicitud ya enviada</string>
+    <string name="adopcion_solicitud_bloqueada_titulo">Solicitud no disponible aún</string>
+    <string name="adopcion_solicitud_bloqueada_mensaje">Tu solicitud anterior para este animal no fue aceptada. Podrás intentarlo de nuevo después de las %1$s.</string>
+    <string name="adopcion_solicitud_aviso_titulo">No se pudo enviar la solicitud</string>
+    <string name="adopcion_solicitud_sesion_expirada_mensaje">Tu sesión venció. Inicia sesión de nuevo para continuar.</string>
+    <string name="adopcion_solicitud_error_perfil">No se pudieron cargar tus datos de perfil. Intenta nuevamente.</string>
+    <string name="adopcion_solicitud_limite_hora_default">Enviaste muchas solicitudes. Intenta más tarde.</string>
+    <string name="adopcion_solicitud_disponible_desde_fecha_formato">%1$s del %2$s</string>
+    <string name="adopcion_detalle_cd_indicador">Foto %1$d de %2$d</string>
+    <string name="adopcion_btn_mis_solicitudes">Mis solicitudes</string>
+    <string name="adopcion_mis_solicitudes_titulo">Mis solicitudes de adopción</string>
+    <string name="adopcion_mis_solicitudes_vacio">Aún no has enviado solicitudes de adopción.</string>
+    <string name="adopcion_mis_solicitudes_error_titulo">No se pudieron cargar tus solicitudes</string>
+    <string name="adopcion_mis_solicitudes_error_mensaje">Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="adopcion_mis_solicitudes_reintentar">Reintentar</string>
+    <string name="adopcion_mis_solicitudes_fecha_envio">Enviada: %1$s</string>
+    <string name="adopcion_mis_solicitudes_reintento_despues">Podrás intentarlo de nuevo después de las %1$s</string>
+    <string name="adopcion_mis_solicitudes_estado_pendiente">Pendiente</string>
+    <string name="adopcion_mis_solicitudes_estado_rechazada">Rechazada</string>
+    <string name="adopcion_mis_solicitudes_estado_cerrada">Cerrada</string>
+    <string name="adopcion_mis_solicitudes_animal_sin_nombre">Animal en adopción</string>
+    <string name="hint_cedula_perfil">Cédula</string>
+    <string name="perfil_campo_cedula">Cédula</string>
+    <string name="perfil_error_cedula_invalida">Ingresa una cédula válida (5 a 20 dígitos)</string>
+    <string name="perfil_error_guardar">No se pudo guardar. Reintenta</string>
+    <string name="perfil_btn_reintentar">Reintentar</string>
 </resources>

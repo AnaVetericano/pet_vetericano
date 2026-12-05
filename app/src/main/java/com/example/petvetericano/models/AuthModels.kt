@@ -262,11 +262,13 @@ data class AdopcionAnimalResponse(
     val raza: String? = null,
     val descripcion: String? = null,
     val imagen: String? = null,
+    val imagenes: List<String>? = null,
     val estado: String? = null,
     val disponible: Boolean? = null,
     @SerializedName("disponible_adopcion") val disponibleAdopcion: Boolean? = null,
     val fecha: String? = null,
     @SerializedName("fecha_creacion") val fechaCreacion: String? = null,
+    @SerializedName("publicacion_id") val publicacionId: Int? = null,
     val sede: String? = null,
     val especie: String? = null,
     val sexo: String? = null,
@@ -302,11 +304,36 @@ data class SolicitarAdopcionRequest(
 )
 
 data class SolicitarAdopcionResponse(
+    val codigo: String? = null,
     val mensaje: String? = null,
+    val id: Int? = null,
     @SerializedName("id_solicitud") val idSolicitud: Int? = null,
     val animal: Int? = null,
     @SerializedName("ya_solicitado") val yaSolicitado: Boolean? = null
 )
+
+data class ErrorAdopcionResponse(
+    val codigo: String? = null,
+    val mensaje: String? = null,
+    val faltantes: List<String>? = null,
+    @SerializedName("disponible_desde") val disponibleDesde: String? = null
+)
+
+data class MiSolicitudAdopcionResponse(
+    val id: Int = 0,
+    val estado: String? = null,
+    @SerializedName("mensaje_estado") val mensajeEstado: String? = null,
+    @SerializedName("fecha_solicitud") val fechaSolicitud: String? = null,
+    @SerializedName("fecha_respuesta") val fechaRespuesta: String? = null,
+    @SerializedName("disponible_desde") val disponibleDesde: String? = null,
+    val animal: Animal? = null
+) {
+    data class Animal(
+        val id: Int = 0,
+        val nombre: String? = null,
+        val imagen: String? = null
+    )
+}
 
 // peticion
 data class Petition(

@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.lifecycleScope
+import com.example.petvetericano.auth.AuthValidators
 import com.example.petvetericano.databinding.ActivityEditarPerfilBinding
 import com.example.petvetericano.facial.FacialProfileHelper
 import com.example.petvetericano.facial.ReconocimientoFacialActivity
@@ -33,6 +34,7 @@ class editar_perfil : AppCompatActivity() {
         const val MIN_LENGTH_APELLIDO = 2
         const val MAX_LENGTH_APELLIDO = 50
         const val MAX_LENGTH_TELEFONO = 10
+        const val MAX_LENGTH_IDENTIFICACION = 20
         const val MAX_LENGTH_EMAIL = 100
 
         private val REGEX_LETRAS_ESPACIOS = Regex("^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\\s]+$")
@@ -45,6 +47,7 @@ class editar_perfil : AppCompatActivity() {
     private var nombreOriginal = ""
     private var apellidoOriginal = ""
     private var telefonoOriginal = ""
+    private var identificacionOriginal = ""
     private var fotoOriginal = ""
     private var cargandoInicial = true
     private var fotoPendienteUri: Uri? = null
@@ -164,6 +167,7 @@ class editar_perfil : AppCompatActivity() {
         binding.etName.filters = arrayOf(filtroSoloLetras, InputFilter.LengthFilter(MAX_LENGTH_NOMBRE))
         binding.etLastName.filters = arrayOf(filtroSoloLetras, InputFilter.LengthFilter(MAX_LENGTH_APELLIDO))
         binding.etPhone.filters = arrayOf(filtroSoloDigitos, InputFilter.LengthFilter(MAX_LENGTH_TELEFONO))
+        binding.etIdentificacion.filters = arrayOf(filtroSoloDigitos, InputFilter.LengthFilter(MAX_LENGTH_IDENTIFICACION))
         binding.etEmail.filters = arrayOf(InputFilter.LengthFilter(MAX_LENGTH_EMAIL))
 
         binding.tilEmail.isEnabled = false
@@ -187,11 +191,16 @@ class editar_perfil : AppCompatActivity() {
         return sinIndicativo.take(MAX_LENGTH_TELEFONO)
     }
 
+    private fun normalizarIdentificacion(valor: String): String {
+        return valor.filter { it.isDigit() }.take(MAX_LENGTH_IDENTIFICACION)
+    }
+
     private fun cargarDatosPerfil() {
         var nombre = normalizarTextoPersona(prefs.getUserName(), MAX_LENGTH_NOMBRE)
         var apellido = normalizarTextoPersona(prefs.getUserLastName(), MAX_LENGTH_APELLIDO)
         val email = prefs.getUserEmail().trim().take(MAX_LENGTH_EMAIL)
         val telefono = normalizarTelefono(prefs.getUserPhone())
+        val identificacion = normalizarIdentificacion(prefs.getUserIdentification())
         val rutaFoto = prefs.getProfileImagePath().trim()
 
         if (apellido.isEmpty() && nombre.contains(" ")) {
@@ -215,6 +224,7 @@ class editar_perfil : AppCompatActivity() {
         binding.etName.setText(nombre)
         binding.etLastName.setText(apellido)
         binding.etPhone.setText(telefono)
+        binding.etIdentificacion.setText(identificacion)
         if (email.isNotEmpty()) {
             binding.etEmail.setText(email)
         }
@@ -222,11 +232,13 @@ class editar_perfil : AppCompatActivity() {
         nombreOriginal = nombre
         apellidoOriginal = apellido
         telefonoOriginal = telefono
+        identificacionOriginal = identificacion
         fotoOriginal = rutaFoto
 
         binding.tilName.error = null
         binding.tilLastName.error = null
         binding.tilPhone.error = null
+        binding.tilIdentificacion.error = null
         cargandoInicial = false
         actualizarEstadoBotones()
 
@@ -274,6 +286,7 @@ class editar_perfil : AppCompatActivity() {
                     val remotoApellido = normalizarTextoPersona(perfil.apellido ?: "", MAX_LENGTH_APELLIDO)
                     val remotoEmail = (perfil.email ?: "").trim().take(MAX_LENGTH_EMAIL)
                     val remotoTelefono = normalizarTelefono(perfil.telefono ?: "")
+                    val remotaIdentificacion = normalizarIdentificacion(perfil.identificacion ?: "")
                     val remotaFoto = perfil.fotoPerfil?.trim() ?: ""
 
                     if (remotoNombre.isNotEmpty()) {
@@ -285,6 +298,9 @@ class editar_perfil : AppCompatActivity() {
                     }
                     if (remotoApellido.isNotEmpty()) {
                         prefs.saveUserLastName(remotoApellido)
+                    }
+                    if (remotaIdentificacion.isNotEmpty()) {
+                        prefs.saveUserIdentification(remotaIdentificacion)
                     }
                     prefs.saveProfileImagePath(remotaFoto)
                     fotoOriginal = remotaFoto
@@ -332,10 +348,12 @@ class editar_perfil : AppCompatActivity() {
         val actualNombre = normalizarTextoPersona(binding.etName.text?.toString() ?: "", MAX_LENGTH_NOMBRE)
         val actualApellido = normalizarTextoPersona(binding.etLastName.text?.toString() ?: "", MAX_LENGTH_APELLIDO)
         val actualTelefono = normalizarTelefono(binding.etPhone.text?.toString() ?: "")
+        val actualIdentificacion = normalizarIdentificacion(binding.etIdentificacion.text?.toString() ?: "")
         val cambioFoto = fotoPendienteUri != null || (fotoEliminada && fotoOriginal.isNotEmpty())
         return actualNombre != nombreOriginal ||
                 actualApellido != apellidoOriginal ||
                 actualTelefono != telefonoOriginal ||
+                actualIdentificacion != identificacionOriginal ||
                 cambioFoto
     }
 
@@ -359,9 +377,11 @@ class editar_perfil : AppCompatActivity() {
         binding.etName.setText(nombreOriginal)
         binding.etLastName.setText(apellidoOriginal)
         binding.etPhone.setText(telefonoOriginal)
+        binding.etIdentificacion.setText(identificacionOriginal)
         binding.tilName.error = null
         binding.tilLastName.error = null
         binding.tilPhone.error = null
+        binding.tilIdentificacion.error = null
         fotoPendienteUri = null
         fotoEliminada = false
         ProfilePhotoHelper.cargarFotoPerfil(this, binding.ivProfile, fotoOriginal)
@@ -386,8 +406,9 @@ class editar_perfil : AppCompatActivity() {
         val nuevoNombre = normalizarTextoPersona(binding.etName.text?.toString() ?: "", MAX_LENGTH_NOMBRE)
         val nuevoApellido = normalizarTextoPersona(binding.etLastName.text?.toString() ?: "", MAX_LENGTH_APELLIDO)
         val nuevoTelefono = normalizarTelefono(binding.etPhone.text?.toString() ?: "")
+        val nuevaIdentificacion = normalizarIdentificacion(binding.etIdentificacion.text?.toString() ?: "")
 
-        if (!validarCampos(nuevoNombre, nuevoApellido, nuevoTelefono)) return
+        if (!validarCampos(nuevoNombre, nuevoApellido, nuevoTelefono, nuevaIdentificacion)) return
         if (!hayCambiosSinGuardar()) return
 
         val cambios = mutableListOf<CambioPerfilItem>()
@@ -400,6 +421,9 @@ class editar_perfil : AppCompatActivity() {
         if (nuevoTelefono != telefonoOriginal) {
             cambios.add(CambioPerfilItem("Teléfono", telefonoOriginal, nuevoTelefono))
         }
+        if (nuevaIdentificacion != identificacionOriginal) {
+            cambios.add(CambioPerfilItem(getString(R.string.perfil_campo_cedula), identificacionOriginal, nuevaIdentificacion))
+        }
         if (fotoPendienteUri != null) {
             val estadoFotoAnterior = if (fotoOriginal.isNotEmpty()) "Foto actual" else "Sin foto"
             cambios.add(CambioPerfilItem("Foto de perfil", estadoFotoAnterior, "Nueva imagen seleccionada"))
@@ -411,7 +435,7 @@ class editar_perfil : AppCompatActivity() {
             activity = this,
             cambios = cambios,
             onConfirmarGuardar = {
-                ejecutarGuardado(nuevoNombre, nuevoApellido, nuevoTelefono)
+                ejecutarGuardado(nuevoNombre, nuevoApellido, nuevoTelefono, nuevaIdentificacion)
             }
         )
     }
@@ -450,7 +474,12 @@ class editar_perfil : AppCompatActivity() {
         }
     }
 
-    private fun validarCampos(nuevoNombre: String, nuevoApellido: String, nuevoTelefono: String): Boolean {
+    private fun validarCampos(
+        nuevoNombre: String,
+        nuevoApellido: String,
+        nuevoTelefono: String,
+        nuevaIdentificacion: String
+    ): Boolean {
         val nombreValido = validarCampoNombreOApellido(
             valor = nuevoNombre,
             til = binding.tilName,
@@ -482,14 +511,27 @@ class editar_perfil : AppCompatActivity() {
             }
         }
 
-        return nombreValido && apellidoValido && telefonoValido
+        val identificacionValida = if (!AuthValidators.esIdentificacionValida(nuevaIdentificacion)) {
+            binding.tilIdentificacion.error = getString(R.string.perfil_error_cedula_invalida)
+            false
+        } else {
+            binding.tilIdentificacion.error = null
+            true
+        }
+
+        return nombreValido && apellidoValido && telefonoValido && identificacionValida
     }
 
     private fun guardarCambiosYVolver() {
         mostrarConfirmacionGuardar()
     }
 
-    private fun ejecutarGuardado(nuevoNombre: String, nuevoApellido: String, nuevoTelefono: String) {
+    private fun ejecutarGuardado(
+        nuevoNombre: String,
+        nuevoApellido: String,
+        nuevoTelefono: String,
+        nuevaIdentificacion: String
+    ) {
         guardando = true
         actualizarEstadoBotones()
 
@@ -527,6 +569,7 @@ class editar_perfil : AppCompatActivity() {
                     apellido = nuevoApellido,
                     email = prefs.getUserEmail().take(MAX_LENGTH_EMAIL),
                     telefono = nuevoTelefono,
+                    identificacion = nuevaIdentificacion,
                     fotoPerfil = fotoParaEnviar
                 )
 
@@ -545,9 +588,13 @@ class editar_perfil : AppCompatActivity() {
                     val telefonoGuardado = normalizarTelefono(
                         body?.telefono?.takeIf { it.isNotBlank() } ?: nuevoTelefono
                     )
+                    val identificacionGuardada = normalizarIdentificacion(
+                        body?.identificacion?.takeIf { it.isNotBlank() } ?: nuevaIdentificacion
+                    )
 
                     prefs.saveUserData(nombreGuardado, prefs.getUserEmail(), telefonoGuardado)
                     prefs.saveUserLastName(apellidoGuardado)
+                    prefs.saveUserIdentification(identificacionGuardada)
 
                     if (fotoEliminada) {
                         prefs.saveProfileImagePath("")
@@ -563,6 +610,7 @@ class editar_perfil : AppCompatActivity() {
                     nombreOriginal = nombreGuardado
                     apellidoOriginal = apellidoGuardado
                     telefonoOriginal = telefonoGuardado
+                    identificacionOriginal = identificacionGuardada
                     fotoPendienteUri = null
                     fotoEliminada = false
                     guardando = false
@@ -577,11 +625,31 @@ class editar_perfil : AppCompatActivity() {
                     binding.root.postDelayed({ irAMenuInicial() }, 900)
                 } else {
                     Log.e("API_ERROR", "Error HTTP: ${respuesta.code()}")
+                    val errorBody = try {
+                        respuesta.errorBody()?.string()
+                    } catch (_: Exception) {
+                        null
+                    }
+                    val errorParsed = AuthValidators.parsearErrorRegistroHttp(respuesta.code(), errorBody)
+                    val msgCedula = errorParsed.errorDocumento ?: errorParsed.mensajeGeneral.takeIf { msg ->
+                        val lower = msg.lowercase()
+                        lower.contains("cédula") ||
+                            lower.contains("cedula") ||
+                            lower.contains("identificacion") ||
+                            lower.contains("identificación") ||
+                            lower.contains("documento")
+                    }
                     guardando = false
                     actualizarEstadoBotones()
-                    Snackbar.make(binding.root, "No se pudo guardar. Reintenta", Snackbar.LENGTH_LONG)
-                        .setAction("Reintentar") { mostrarConfirmacionGuardar() }
-                        .show()
+                    if (!msgCedula.isNullOrBlank()) {
+                        binding.tilIdentificacion.error = msgCedula
+                        binding.etIdentificacion.requestFocus()
+                        Snackbar.make(binding.root, msgCedula, Snackbar.LENGTH_LONG).show()
+                    } else {
+                        Snackbar.make(binding.root, getString(R.string.perfil_error_guardar), Snackbar.LENGTH_LONG)
+                            .setAction(getString(R.string.perfil_btn_reintentar)) { mostrarConfirmacionGuardar() }
+                            .show()
+                    }
                 }
 
             } catch (e: Exception) {
@@ -646,8 +714,12 @@ class editar_perfil : AppCompatActivity() {
             binding.tilPhone.error = null
             if (!cargandoInicial) actualizarEstadoBotones()
         }
+        binding.etIdentificacion.doOnTextChanged { _, _, _, _ ->
+            binding.tilIdentificacion.error = null
+            if (!cargandoInicial) actualizarEstadoBotones()
+        }
 
-        binding.etPhone.setOnEditorActionListener { _, actionId, _ ->
+        binding.etIdentificacion.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
                 guardarCambiosYVolver()
                 true
